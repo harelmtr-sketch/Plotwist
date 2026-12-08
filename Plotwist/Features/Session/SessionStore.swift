@@ -29,6 +29,7 @@ final class SessionStore {
     private(set) var spinDirection = 1.0
     private(set) var participants: [Participant] = []
     private(set) var votes: [String: Vote] = [:]
+    @ObservationIgnored private var pendingReadiness: [String: Task<Void, Never>] = [:]
     var travelTime = "Any"
     var budget = "Any"
     var transportation = "Any"
@@ -85,6 +86,8 @@ final class SessionStore {
 
     func reset() {
         guard phase != .spinning else { return }
+        pendingReadiness.values.forEach { $0.cancel() }
+        pendingReadiness.removeAll()
         remaining = Self.spinLimit
         selection = nil
         votes = [:]
@@ -105,10 +108,21 @@ final class SessionStore {
               let friend = availableFriends.first(where: { $0.id == id }) else { return }
         participants.append(friend)
         updateReadinessPhase()
+        pendingReadiness[id] = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(2))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            self?.pendingReadiness[id] = nil
+            self?.toggleReadiness(id)
+        }
     }
 
     func removeDemoFriend(_ id: String) {
         guard canManageRoster, id != Self.hostID else { return }
+        pendingReadiness.removeValue(forKey: id)?.cancel()
         participants.removeAll { $0.id == id }
         updateReadinessPhase()
     }
@@ -122,6 +136,7 @@ final class SessionStore {
     func toggleReadiness(_ id: String) {
         guard canManageRoster,
               let index = participants.firstIndex(where: { $0.id == id }) else { return }
+        pendingReadiness.removeValue(forKey: id)?.cancel()
         participants[index].ready.toggle()
         updateReadinessPhase()
     }

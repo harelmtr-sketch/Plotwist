@@ -41,7 +41,7 @@ This demo is installed from source through Xcode. You’ll need a Mac with Xcode
 ### Try a group session
 
 1. Open **Invite friends**, create a demo room, and add friends using **Host controls**.
-2. Mark the simulated friends ready, return to the wheel, and tap **I’m ready**. The host can spin when everyone is ready.
+2. Simulated friends mark themselves ready about two seconds after joining. Return to the wheel and tap **I’m ready**. The host can spin when everyone is ready.
 3. Vote on the destination and use **Simulate friend votes** to cast the other votes. All votes are required, and approval takes more than half.
 
 For repeatable recordings, set **Wheel result** in **Preferences**. Use the calendar to inspect sample adventures from past dates, then return to **Today** to continue your session.

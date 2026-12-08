@@ -2,7 +2,7 @@ import Foundation
 
 @main
 struct PlotwistSmokeChecks {
-    @MainActor static func main() {
+    @MainActor static func main() async throws {
         let count = Activity.wheel.count
         precondition(count == 8)
         var geometryCases = 0
@@ -77,6 +77,23 @@ struct PlotwistSmokeChecks {
         precondition(session.phase == .ready && session.selection == nil && session.remaining == 2)
         session.leaveGroup()
         precondition(session.participants.isEmpty && session.canSpin && session.remaining == 3)
+
+        session.startGroup()
+        session.addDemoFriend("maya")
+        session.addDemoFriend("eli")
+        session.addDemoFriend("noa")
+        precondition(session.readyCount == 0 && !session.canSpin)
+        session.removeDemoFriend("eli")
+        session.toggleReadiness("noa")
+        session.toggleReadiness("noa")
+        try await Task.sleep(for: .milliseconds(2300))
+        precondition(session.participants.first(where: { $0.id == "maya" })?.ready == true)
+        precondition(session.participants.first(where: { $0.id == "noa" })?.ready == false)
+        precondition(!session.participants.contains { $0.id == "eli" })
+        precondition(session.readyCount == 1 && !session.canSpin)
+        session.toggleReadiness("noa")
+        session.toggleReadiness(SessionStore.hostID)
+        precondition(session.canSpin)
         print("Passed \(geometryCases) landing cases and the solo and group session checks.")
     }
 }

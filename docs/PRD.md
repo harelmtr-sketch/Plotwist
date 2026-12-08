@@ -1,6 +1,6 @@
 # Plotwist product requirements
 
-- **Current release** v0.2.0, build 3
+- **Current release** v0.2.0, build 4
 - **Platform** Native iPhone app for iOS 26+
 - **Release stage** Offline demo for smoke testing and marketing recordings
 
@@ -42,7 +42,7 @@ The [original MVP brief](MVP.md) contains the initial requirements. The behavior
 
 - Show mock profiles for the host and up to three simulated friends. Use circular photos, names below, a crown over the host, and overlapping badges for waiting, ready, pending vote, like, and dislike. Keep the invite control reachable as the roster scrolls horizontally.
 - Show the live ready count. The host readiness action is a black capsule in its default state and soft green when selected, with pressed feedback and a selection haptic.
-- Allow the host to create and leave a local room, simulate friends joining or leaving, and change simulated readiness before a spin. Freeze the roster during spinning and voting.
+- Allow the host to create and leave a local room, simulate friends joining or leaving, and change simulated readiness before a spin. Newly invited friends mark themselves ready after two seconds unless the host changes their readiness first. The host marks their own readiness. Freeze the roster during spinning and voting.
 - Provide a copyable sample room code and use the system share sheet. Shared codes are previews for the local demo. They do not connect devices or create accounts.
 
 ### Destination and voting
@@ -76,7 +76,7 @@ The demo has no cross-device multiplayer, authentication, real location or venue
 | --- | --- |
 | Geometry | The smoke checks exercise 144 landings across all eight slices, varied starting angles, and both directions. |
 | Session rules | Automated checks cover duplicate spin requests, readiness, host-only spinning, an unknown voter, vote changes, ties, majority approval, and final rejection. |
-| Build and install | A signed v0.2.0 build 3 was built and its installation was verified on an iPhone 13. |
+| Build and install | Signed v0.2.0 build 4 was installed and verified on an iPhone 13. |
 | Visual and interaction QA | On iOS 26, verify white appearance, toolbar and date picker, upright emoji, haptics and pointer timing, roster scrolling, copy and Share, sheet dimming, vote feedback, Dynamic Type, VoiceOver, and Reduce Motion. Full device walkthrough remains manual. |
 
 Record one solo session and one simulated group session. For each, start at the wheel, reveal a destination, and resolve it. Use a fixed result for repeatable footage and a rejection to demonstrate the spin counter when useful.
