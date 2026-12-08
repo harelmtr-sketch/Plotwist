@@ -3,6 +3,7 @@ import SwiftUI
 struct WheelDisc: View {
     let activities: [Activity]
     let highlightedIndex: Int?
+    let rotation: Double
 
     var body: some View {
         Canvas { context, size in
@@ -35,13 +36,13 @@ struct WheelDisc: View {
                     y: center.y + radius * sin(start.radians)
                 ))
 
-                context.draw(
-                    Text(activity.emoji).font(.system(size: radius * 0.2)),
-                    at: CGPoint(
-                        x: center.x + radius * 0.68 * cos(middle.radians),
-                        y: center.y + radius * 0.68 * sin(middle.radians)
-                    )
+                var emojiContext = context
+                emojiContext.translateBy(
+                    x: center.x + radius * 0.68 * cos(middle.radians),
+                    y: center.y + radius * 0.68 * sin(middle.radians)
                 )
+                emojiContext.rotate(by: .degrees(-rotation))
+                emojiContext.draw(Text(activity.emoji).font(.system(size: radius * 0.2)), at: .zero)
             }
 
             context.stroke(separators, with: .color(.white), lineWidth: 2)

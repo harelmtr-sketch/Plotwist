@@ -37,7 +37,7 @@ Apple HIG is the platform reference. The agreed visual target is a white canvas,
 
 - NavigationStack with centered inline "plotwist." title. Leading group button (person.2), trailing preferences button (slider.horizontal.3). Let the system provide native Liquid Glass; use glass only for controls, not the wheel/content.
 - Main content: short headline and secondary subtitle, centered adaptive wheel, three attempt dots with explicit count. Group strip near lower safe area only when relevant. Solo mode does not require a redundant ready button.
-- White in light mode, systemBackground in dark mode; primary/secondary semantic foregrounds. Use SF system text styles; no custom font in v0.1.
+- White canvas in either system appearance; primary/secondary semantic foregrounds. Use SF system text styles; no custom font in v0.1.
 - Horizontal margin 24 pt, spacing scale 4/8/12/16/24/32 pt. Wheel diameter min(available width, 360 pt) with room for pointer; shrink or scroll as needed on compact layouts. All actions have at least 44 x 44 pt hit regions. Center button diameter about 80 pt, icons about 30–36 pt, separators 2 pt, pointer about 26 pt wide. Tune on device.
 - Default light palette in clockwise order, starting at 12 o'clock boundary:
 

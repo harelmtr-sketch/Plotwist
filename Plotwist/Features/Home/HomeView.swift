@@ -1,118 +1,163 @@
 import SwiftUI
+import UIKit
 
 struct HomeView: View {
+    private enum Sheet: Identifiable {
+        case calendar, invitation, preferences, destination(Int)
+
+        var id: String {
+            switch self {
+            case .calendar: "calendar"
+            case .invitation: "invitation"
+            case .preferences: "preferences"
+            case .destination(let index): "destination-\(index)"
+            }
+        }
+    }
+
     @State private var session = SessionStore()
-    @State private var showingGroup = false
-    @State private var showingPreferences = false
+    @State private var date = Date.now
+    @State private var sheet: Sheet?
+    @ScaledMetric(relativeTo: .title3) private var dateSize = 20.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isToday: Bool { Calendar.current.isDateInToday(date) }
 
     var body: some View {
         NavigationStack {
-            GeometryReader { geometry in
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        VStack(spacing: 24) {
-                            VStack(spacing: 8) {
-                                Text("Three spins. One adventure.")
-                                    .font(.largeTitle.bold())
-                                    .accessibilityAddTraits(.isHeader)
-
-                                Text("Let the wheel pick what to do.")
-                                    .font(.body)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .multilineTextAlignment(.center)
-
-                            WheelView(session: session, sheetIsPresented: showingGroup || showingPreferences)
-                                .frame(maxWidth: 360)
-
-                            VStack(spacing: 8) {
-                                HStack(spacing: 8) {
-                                    ForEach(0..<SessionStore.spinLimit, id: \.self) { index in
-                                        Circle()
-                                            .fill(Color.primary.opacity(index < session.remaining ? 1 : 0.2))
-                                            .frame(width: 8, height: 8)
-                                    }
-                                }
-                                .accessibilityHidden(true)
-
-                                Text(session.remaining == 1 ? "1 spin remaining" : "\(session.remaining) spins remaining")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-
-                            if !session.participants.isEmpty {
-                                groupStatus
-                            }
-
-                            if (session.phase == .revealed || session.phase == .committed),
-                               let index = session.selection {
-                                DestinationView(activity: Activity.wheel[index], session: session)
-                                    .id("destination")
-                            }
-                        }
-                        .padding(24)
-                        .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+            GeometryReader { viewport in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 12)
+                        centerpiece(diameter: min(360, max(220, viewport.size.height - 196)))
+                        Spacer(minLength: 24)
+                        footer
                     }
-                    .onChange(of: session.phase) { _, phase in
-                        if phase == .revealed {
-                            proxy.scrollTo("destination", anchor: .bottom)
-                        }
-                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 12)
+                    .frame(maxWidth: 520)
+                    .frame(maxWidth: .infinity, minHeight: viewport.size.height)
                 }
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .background(Color(uiColor: .systemBackground))
-            .navigationTitle("plotwist.")
+            .background { AppBackground() }
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.white, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Group", systemImage: "person.2") { showingGroup = true }
+                    Button("Calendar", systemImage: "calendar") { sheet = .calendar }
                         .disabled(session.phase == .spinning)
+                }
+                ToolbarItem(placement: .principal) {
+                    Text(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                        .font(.system(size: dateSize, weight: .medium, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
+                        .accessibilityAddTraits(.isHeader)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Preferences", systemImage: "slider.horizontal.3") { showingPreferences = true }
+                    Button("Preferences", systemImage: "slider.horizontal.3") { sheet = .preferences }
                         .disabled(session.phase == .spinning)
                 }
             }
-            .sheet(isPresented: $showingGroup) { GroupSheet(session: session) }
-            .sheet(isPresented: $showingPreferences) { PreferencesSheet(session: session) }
+            .sheet(item: $sheet) { active in
+                switch active {
+                case .calendar:
+                    CalendarSheet(date: $date)
+                case .invitation:
+                    GroupSheet(session: session)
+                case .preferences:
+                    PreferencesSheet(session: session)
+                case .destination(let index):
+                    DestinationSheet(destination: MockDestination(index: index), session: session)
+                        .presentationDetents([.medium, .large])
+                        .presentationDragIndicator(.visible)
+                        .presentationBackgroundInteraction(.disabled)
+                }
+            }
             .onChange(of: session.phase) { _, phase in
                 if phase == .revealed, let index = session.selection {
-                    let activity = Activity.wheel[index]
-                    AccessibilityNotification.Announcement(
-                        "Sample destination. \(activity.sampleDestination). \(session.remaining) spins remaining."
-                    ).post()
+                    sheet = .destination(index)
                 }
             }
         }
     }
 
-    private var groupStatus: some View {
-        VStack(spacing: 12) {
-            Text(session.participants.allSatisfy(\.ready) ? "Everyone is ready" : "Waiting for everyone to be ready")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-
-            ViewThatFits {
-                HStack(spacing: 20) { participantBadges }
-                VStack(spacing: 12) { participantBadges }
-            }
-
-            if let you = session.participants.first {
-                Button(you.ready ? "Iג€™m not ready" : "Iג€™m ready", systemImage: "hand.thumbsup") {
-                    session.toggleReadiness(you.id)
+    private func centerpiece(diameter: CGFloat) -> some View {
+        ZStack {
+            VStack(spacing: 16) {
+                WheelView(session: session, sheetIsPresented: sheet != nil || !isToday) {
+                    if let index = session.selection { sheet = .destination(index) }
                 }
-                .buttonStyle(.glass)
-                .frame(minHeight: 44)
-                .disabled(session.phase == .spinning)
+                .frame(maxWidth: diameter)
+
+                HStack(spacing: 9) {
+                    ForEach(0..<SessionStore.spinLimit, id: \.self) { index in
+                        Circle()
+                            .fill(index < session.remaining ? AppTheme.ink : AppTheme.neutral)
+                            .frame(width: 8, height: 8)
+                    }
+                }
+                .accessibilityHidden(true)
+
+                Text(session.remaining == 1 ? "1 spin left" : "\(session.remaining) spins left")
+                    .font(AppTheme.font(.subheadline))
+                    .foregroundStyle(AppTheme.secondary)
+            }
+            .opacity(isToday ? 1 : 0)
+            .allowsHitTesting(isToday)
+            .accessibilityHidden(!isToday)
+
+            if !isToday {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Sample past adventure")
+                        .font(AppTheme.font(.subheadline))
+                        .foregroundStyle(AppTheme.secondary)
+                    DestinationSummary(destination: .historical(on: date))
+                }
             }
         }
     }
 
-    private var participantBadges: some View {
-        ForEach(session.participants) { participant in
-            Label(participant.name, systemImage: participant.ready ? "hand.thumbsup.fill" : participant.symbol)
-                .font(.subheadline)
-                .accessibilityLabel("\(participant.name), \(participant.ready ? "ready" : "waiting")")
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !isToday {
+                Button("Back to today", systemImage: "calendar") { date = .now }
+                    .buttonStyle(PrimaryButtonStyle())
+            } else if let host = session.participants.first {
+                Text("\(session.readyCount)/\(session.participants.count) ready")
+                    .font(AppTheme.font(.subheadline, weight: .semibold))
+                ParticipantRow(participants: session.participants, invite: { sheet = .invitation })
+                    .disabled(session.phase == .spinning)
+                Button(host.ready ? "Ready" : "I'm ready",
+                       systemImage: host.ready ? "checkmark" : "hand.thumbsup") {
+                    session.toggleReadiness(host.id)
+                    if session.haptics { UISelectionFeedbackGenerator().selectionChanged() }
+                }
+                .buttonStyle(PrimaryButtonStyle(
+                    fill: host.ready ? AppTheme.softGreen : AppTheme.ink,
+                    foreground: host.ready ? AppTheme.green : .white
+                ))
+                .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.spring, value: host.ready)
+                .disabled(!session.canManageRoster)
+                .accessibilityAddTraits(host.ready ? .isSelected : [])
+            } else {
+                HStack {
+                    Text("Solo")
+                        .font(AppTheme.font(.subheadline, weight: .semibold))
+                    Spacer()
+                    Button {
+                        sheet = .invitation
+                    } label: {
+                        Image(systemName: "person.badge.plus").frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .accessibilityLabel("Invite friends")
+                    .disabled(session.phase == .spinning)
+                }
+            }
         }
     }
 }

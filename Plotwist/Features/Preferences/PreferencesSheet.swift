@@ -38,6 +38,8 @@ struct PreferencesSheet: View {
                     Text("Pick a repeatable result for recording.")
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { AppBackground() }
             .navigationTitle("Preferences")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -4,6 +4,7 @@ import UIKit
 struct WheelView: View {
     let session: SessionStore
     let sheetIsPresented: Bool
+    let showDestination: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -32,7 +33,8 @@ struct WheelView: View {
     }
 
     private var highlightedIndex: Int? {
-        session.phase == .revealed || session.phase == .committed ? session.selection : nil
+        session.phase == .revealed || session.phase == .committed || session.phase == .ended
+            ? session.selection : nil
     }
 
     var body: some View {
@@ -41,32 +43,33 @@ struct WheelView: View {
             let hubDiameter = max(44, min(80, diameter * 0.28))
 
             ZStack(alignment: .top) {
-                WheelDisc(activities: Activity.wheel, highlightedIndex: highlightedIndex)
+                WheelDisc(activities: Activity.wheel, highlightedIndex: highlightedIndex, rotation: angle)
                     .rotationEffect(.degrees(angle))
                     .contentShape(Circle())
                     .gesture(rimDrag(diameter: diameter, hubDiameter: hubDiameter))
                     .overlay {
-                        Button {
-                            session.beginSpin()
-                        } label: {
-                            Text("SPIN")
-                                .font(.system(.subheadline, design: .rounded, weight: .bold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.65)
-                                .padding(4)
-                                .frame(width: hubDiameter, height: hubDiameter)
-                                .background(.background, in: Circle())
+                        Circle()
+                            .fill(.white)
+                            .frame(width: hubDiameter, height: hubDiameter)
+                            .overlay {
+                                Button {
+                                    if highlightedIndex != nil { showDestination() }
+                                    else { session.beginSpin() }
+                                } label: {
+                                    hubLabel
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                        .padding(4)
+                                }
+                                .buttonStyle(.plain)
                                 .contentShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .scaleEffect(hubPressed ? 0.92 : 1)
-                        .disabled(!session.canSpin || session.phase == .revealed)
-                        .accessibilityLabel("Spin the activity wheel")
-                        .accessibilityHint("Picks one of eight activities")
+                                .disabled(!session.canSpin && highlightedIndex == nil)
+                            }
+                            .scaleEffect(hubPressed ? 0.92 : 1)
                     }
 
                 Image(systemName: "arrowtriangle.down.fill")
                     .font(.system(size: 26))
+                    .foregroundStyle(.black)
                     .rotationEffect(.degrees(pointerTilt), anchor: .top)
                     .padding(.top, -8)
                     .allowsHitTesting(false)
@@ -83,6 +86,32 @@ struct WheelView: View {
                 dragTime = nil
                 dragVelocity = 0
             }
+        }
+    }
+
+    @ViewBuilder private var hubLabel: some View {
+        if session.phase == .spinning {
+            Image(systemName: "arrow.trianglehead.clockwise")
+                .font(AppTheme.font(.title3, weight: .semibold))
+                .symbolEffect(.rotate, options: .repeating, isActive: !reduceMotion)
+                .accessibilityLabel("Spinning")
+        } else if let highlightedIndex {
+            Text(Activity.wheel[highlightedIndex].name)
+                .font(AppTheme.font(.caption, weight: .semibold))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.7)
+                .accessibilityHint("Opens the destination")
+        } else if session.canSpin {
+            Text("Spin")
+                .font(AppTheme.font(.headline, weight: .semibold))
+                .accessibilityLabel("Spin the activity wheel")
+        } else {
+            VStack(spacing: 3) {
+                Image(systemName: "lock.fill").accessibilityHidden(true)
+                Text("Waiting")
+            }
+            .font(AppTheme.font(.caption, weight: .semibold))
+            .foregroundStyle(AppTheme.secondary)
         }
     }
 
