@@ -18,8 +18,25 @@ This is an offline smoke-test demo. Destination photos, travel times, prices, an
 Use macOS with Xcode 26 or later and an iOS 26+ simulator or iPhone. The app is written in Swift 6 and SwiftUI and has zero package dependencies.
 
 1. Open `Plotwist.xcodeproj` and select the **Plotwist** scheme.
-2. Choose a simulator and run. For a physical iPhone, configure your development team under **Signing & Capabilities**, then select the paired device.
+2. Choose a simulator and run, or follow the [first-time iPhone installation guide](#install-on-a-new-iphone).
 3. Tap **Spin** or flick the rim. Vote **Like** or **Dislike** on the destination sheet. If a result is rejected and spins remain, return to the wheel for the next spin.
+
+### Install on a new iPhone
+
+This demo is installed from source through Xcode. You’ll need a Mac with Xcode 26 or later, an Apple Account, and an iPhone running iOS 26 or later.
+
+1. **Get the project.** On the Mac, clone the repository and open the Xcode project.
+
+   ```sh
+   git clone https://github.com/harelmtr-sketch/Plotwist.git
+   cd Plotwist
+   open Plotwist.xcodeproj
+   ```
+
+2. **Set up signing.** Add your Apple Account in **Xcode → Settings → Apple Accounts**. Open the **Plotwist** app target, select **Signing & Capabilities**, enable **Automatically manage signing**, and choose your **Personal Team** or development team. If Xcode says `com.plotwist.app` is unavailable for your team, set a unique bundle identifier such as `com.yourname.plotwist` in your local checkout. [Apple’s Xcode device guide](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
+3. **Pair the iPhone.** Unlock it, connect it to the Mac with a data-capable USB cable, and approve the trust prompt on the iPhone if it appears. Select the iPhone as the run destination beside the **Plotwist** scheme. If it’s missing, open Xcode’s device manager from the **Window** menu and finish pairing.
+4. **Enable Developer Mode.** On the iPhone, go to **Settings → Privacy & Security → Developer Mode**, turn it on, then restart. After the restart, unlock the phone and confirm that you want Developer Mode enabled. If the setting is missing, start pairing in Xcode first. [Apple’s Developer Mode guide](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
+5. **Install and open.** Keep the iPhone connected and unlocked, then press **⌘R** in Xcode. The first run may take longer while Xcode prepares the device. Once Xcode finishes, open **Plotwist** from the Home Screen or App Library whenever you want to run the demo.
 
 ### Try a group session
 
