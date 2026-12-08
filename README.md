@@ -2,25 +2,34 @@
 
 **Three spins. One adventure.**
 
-Plotwist is a native iOS experience that turns deciding what to do into a playful ritual. Spin a colorful wheel alone or with friends, discover an activity, and choose whether to go or use one of your remaining spins.
+Plotwist turns “what should we do?” into a three-spin adventure. Spin the wheel, discover a sample destination, and vote on the plan. Start alone or use a simulated friend room to try the group flow on one iPhone.
 
-## v0.2
+## What’s in v0.2
 
-A high-fidelity, offline smoke-test demo. Not a production service.
+- An eight-activity wheel with tap and flick gestures, upright emoji, and haptic feedback.
+- A calendar for sample past adventures that preserves today’s session.
+- Native invitation sharing, local friend readiness, and host-only group spins.
+- Photo-backed destination sheets with majority voting, reaction animations, and a three-spin limit.
 
-- SwiftUI, iOS 26+, native Liquid Glass controls.
-- Eight pastel activity wedges, native emoji and a responsive, tactile wheel.
-- Subtle idle animation, smooth spinning, haptics and three attempts per session.
-- Date picker with sample past adventures and a separate live session for today.
-- Local friend rooms with native sharing, simulated readiness and majority voting.
-- Bundled sample destinations and profile photos for offline recording.
-- No backend, authentication, location requests or external dependencies.
+This is an offline smoke-test demo. Destination photos, travel times, prices, and friends are illustrative. Shared room codes demonstrate the system share sheet. Friends join and vote through local simulation controls.
 
-## Development
+## Run locally
 
-Start with the [MVP specification](docs/MVP.md). It contains the visual contract, animation and gesture behavior, session rules, architecture, developer split and acceptance checklist.
+Use macOS with Xcode 26 or later and an iOS 26+ simulator or iPhone. The app is written in Swift 6 and SwiftUI and has zero package dependencies.
 
-Open `Plotwist.xcodeproj` in Xcode and run the Plotwist target on an iOS 26 simulator or device. Tap **Spin** or flick the wheel rim. To try a group session, tap the invite button and create a demo room. Add simulated friends and mark them ready under **Host controls**, then return to the wheel and tap **I'm ready**. On the result sheet, use **Simulate friend votes** to complete the vote. The preferences sheet can fix a wheel result for repeatable recordings.
+1. Open `Plotwist.xcodeproj` and select the **Plotwist** scheme.
+2. Choose a simulator and run. For a physical iPhone, configure your development team under **Signing & Capabilities**, then select the paired device.
+3. Tap **Spin** or flick the rim. Vote **Like** or **Dislike** on the destination sheet. If a result is rejected and spins remain, return to the wheel for the next spin.
+
+### Try a group session
+
+1. Open **Invite friends**, create a demo room, and add friends using **Host controls**.
+2. Mark the simulated friends ready, return to the wheel, and tap **I’m ready**. The host can spin when everyone is ready.
+3. Vote on the destination and use **Simulate friend votes** to cast the other votes. All votes are required, and approval takes more than half.
+
+For repeatable recordings, set **Wheel result** in **Preferences**. Use the calendar to inspect sample adventures from past dates, then return to **Today** to continue your session.
+
+## Checks
 
 Run the geometry and session checks on a Mac without booting a simulator.
 
@@ -35,8 +44,9 @@ xcrun swiftc -swift-version 6 \
   "$build_dir/plotwist-checks"
 ```
 
-### Platform reference
+The checks cover 144 wheel landing cases, host eligibility, changing votes before resolution, ties, and the three-spin limit.
 
-[Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)
+## Product documentation
 
-Native everywhere. Custom where it matters.
+- [Product requirements and implementation spec](docs/PRD.md) covers the product goals, delivered behavior, technical decisions, and release verification.
+- [Original v0.1 MVP brief](docs/MVP.md) records the initial scope and wheel design.
