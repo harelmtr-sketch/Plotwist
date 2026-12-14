@@ -47,6 +47,7 @@ final class HostLocation: NSObject, @preconcurrency CLLocationManagerDelegate {
     private func finish(_ point: CLLocationCoordinate2D?) {
         timeout?.cancel()
         timeout = nil
+        manager.stopUpdatingLocation()
         manager.delegate = nil
         pending?.resume(returning: point)
         pending = nil
