@@ -10,14 +10,35 @@ struct Place: Identifiable {
 
     init?(item: MKMapItem, origin: CLLocation) {
         guard let name = item.name, !name.isEmpty else { return nil }
-        let point = item.location.coordinate
+        let point = item.placemark.coordinate
         guard CLLocationCoordinate2DIsValid(point) else { return nil }
-        let latitude = Int((point.latitude * 10_000).rounded())
-        let longitude = Int((point.longitude * 10_000).rounded())
-        id = item.identifier?.rawValue ?? "\(name.lowercased())|\(latitude)|\(longitude)"
+        id = Self.key(name, point)
         self.name = name
         self.item = item
-        distance = origin.distance(from: item.location)
+        distance = origin.distance(from: CLLocation(latitude: point.latitude, longitude: point.longitude))
+    }
+
+    // Also honor history saved by builds that predate shared place keys.
+    var previousID: String {
+        if #available(iOS 18, *), let identifier = item.identifier { return identifier.rawValue }
+        let lat = Int((coordinate.latitude * 10_000).rounded())
+        let lon = Int((coordinate.longitude * 10_000).rounded())
+        return "\(name.lowercased())|\(lat)|\(lon)"
+    }
+
+    var coordinate: CLLocationCoordinate2D { item.placemark.coordinate }
+
+    private static func key(_ name: String, _ point: CLLocationCoordinate2D) -> String {
+        name.lowercased() + String(format: "|%.4f|%.4f", locale: Locale(identifier: "en_US_POSIX"),
+                                  point.latitude, point.longitude)
+    }
+
+    init(name: String, point: CLLocationCoordinate2D, distance: Double) {
+        self.name = name
+        self.distance = distance
+        id = Self.key(name, point)
+        item = MKMapItem(placemark: MKPlacemark(coordinate: point))
+        item.name = name
     }
 
     var formattedDistance: String {

@@ -40,9 +40,11 @@ struct DestinationSheet: View {
                     reaction(.like)
                     reaction(.dislike)
                 }
-                .disabled(session.phase != .revealed)
+                .disabled(session.phase != .revealed || session.saving)
 
-                if session.phase == .revealed, session.participants.count > 1 {
+                SyncNotice(session: session)
+                #if DEBUG
+                if session.room == nil, session.phase == .revealed, session.participants.count > 1 {
                     Menu("Simulate friend votes", systemImage: "person.2") {
                         ForEach(session.participants.dropFirst()) { friend in
                             Menu(friend.name) {
@@ -54,16 +56,17 @@ struct DestinationSheet: View {
                     .frame(minHeight: 44)
                 }
 
+                #endif
                 Text(session.remaining == 1 ? "1 spin left" : "\(session.remaining) spins left")
                     .font(AppTheme.font(.footnote))
                     .foregroundStyle(AppTheme.secondary)
-                if session.phase == .revealed, session.remaining > 0 {
+                if session.isHost, session.phase == .revealed, session.remaining > 0 {
                     Button("Back to wheel for another spin", systemImage: "arrow.clockwise") {
                         session.returnToWheel()
                     }
                     .frame(minHeight: 44)
                 }
-                if resolved {
+                if resolved && session.isHost {
                     Button(session.phase == .ended ? "End session" : "Start a new session") {
                         session.reset()
                         dismiss()
@@ -77,7 +80,7 @@ struct DestinationSheet: View {
         }
         .background { AppBackground() }
         .onChange(of: session.phase) { _, phase in
-            if phase == .ready { dismiss() }
+            if phase == .ready || phase == .assembling { dismiss() }
         }
     }
 
@@ -91,7 +94,7 @@ struct DestinationSheet: View {
     }
 
     private func reaction(_ vote: SessionStore.Vote) -> some View {
-        ReactionButton(vote: vote, selected: session.votes[SessionStore.hostID] == vote) {
+        ReactionButton(vote: vote, selected: session.votes[session.myID] == vote) {
             guard session.vote(vote) else { return false }
             if session.haptics { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
             return true

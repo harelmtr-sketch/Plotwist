@@ -18,8 +18,11 @@ struct HomeView: View {
     @State private var session = SessionStore()
     @State private var date = Date.now
     @State private var sheet: Sheet?
+    @State private var pendingDestination = false
     @ScaledMetric(relativeTo: .title3) private var dateSize = 20.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @Environment(\.scenePhase) private var scenePhase
 
     private var isToday: Bool { Calendar.current.isDateInToday(date) }
 
@@ -43,7 +46,7 @@ struct HomeView: View {
             .background { AppBackground() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.white, for: .navigationBar)
-            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Calendar", systemImage: "calendar") { sheet = .calendar }
@@ -61,7 +64,7 @@ struct HomeView: View {
                         .disabled(session.busy)
                 }
             }
-            .sheet(item: $sheet) { active in
+            .sheet(item: $sheet, onDismiss: presentPendingDestination) { active in
                 switch active {
                 case .calendar:
                     CalendarSheet(date: $date)
@@ -76,18 +79,28 @@ struct HomeView: View {
                         .presentationBackgroundInteraction(.disabled)
                 }
             }
-            #if DEBUG
             .task {
+                #if DEBUG
                 session.seedDebugCrew(ProcessInfo.processInfo.environment["PlotwistDebugCrew"]
                     ?? UserDefaults.standard.string(forKey: "PlotwistDebugCrew"))
+                #endif
+                session.connect()
             }
-            #endif
+            .task(id: "\(session.room?.id ?? "")-\(session.reconnect)-\(scenePhase == .active)") {
+                if scenePhase == .active { await session.listen() }
+            }
             .onChange(of: session.phase) { _, phase in
-                if phase == .revealed {
-                    sheet = .destination
-                }
+                let hasDestination = phase == .revealed || phase == .committed || phase == .ended
+                pendingDestination = hasDestination && sheet != .destination
+                presentPendingDestination()
             }
         }
+    }
+
+    private func presentPendingDestination() {
+        guard pendingDestination, sheet == nil else { return }
+        pendingDestination = false
+        sheet = .destination
     }
 
     private func centerpiece(diameter: CGFloat) -> some View {
@@ -141,26 +154,31 @@ struct HomeView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 12) {
+            SyncNotice(session: session)
             if !isToday {
                 Button("Back to today", systemImage: "calendar") { date = .now }
                     .buttonStyle(PrimaryButtonStyle())
-            } else if let host = session.participants.first {
+            } else if let member = session.me {
                 Text("\(session.readyCount)/\(session.participants.count) ready")
                     .font(AppTheme.font(.subheadline, weight: .semibold))
                 ParticipantRow(participants: session.participants, invite: { sheet = .invitation })
                     .disabled(session.busy)
-                Button(host.ready ? "Ready" : "I'm ready",
-                       systemImage: host.ready ? "checkmark" : "hand.thumbsup") {
-                    session.toggleReadiness(host.id)
+                if session.room != nil && !member.ready {
+                    Text("Ready up to share your location with this crew.")
+                        .font(AppTheme.font(.caption))
+                }
+                Button(member.ready ? "Ready" : "I'm ready",
+                       systemImage: member.ready ? "checkmark" : "hand.thumbsup") {
+                    session.toggleReadiness(member.id)
                     if session.haptics { UISelectionFeedbackGenerator().selectionChanged() }
                 }
                 .buttonStyle(PrimaryButtonStyle(
-                    fill: host.ready ? AppTheme.softGreen : AppTheme.ink,
-                    foreground: host.ready ? AppTheme.green : .white
+                    fill: member.ready ? AppTheme.softGreen : AppTheme.ink,
+                    foreground: member.ready ? AppTheme.green : .white
                 ))
-                .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.spring, value: host.ready)
-                .disabled(!session.canManageRoster)
-                .accessibilityAddTraits(host.ready ? .isSelected : [])
+                .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.spring, value: member.ready)
+                .disabled(!session.canManageRoster || session.saving)
+                .accessibilityAddTraits(member.ready ? .isSelected : [])
             } else {
                 HStack {
                     Text("Solo")
@@ -171,7 +189,7 @@ struct HomeView: View {
                     } label: {
                         Image(systemName: "person.badge.plus").frame(width: 44, height: 44)
                     }
-                    .buttonStyle(.glass)
+                    .inviteStyle()
                     .buttonBorderShape(.circle)
                     .accessibilityLabel("Invite friends")
                     .disabled(session.busy)

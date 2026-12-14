@@ -22,7 +22,7 @@ struct ParticipantRow: View {
 
             if let invite {
                 Button(action: invite) { Image(systemName: "person.badge.plus").frame(width: 44, height: 44) }
-                    .buttonStyle(.glass)
+                    .inviteStyle()
                     .buttonBorderShape(.circle)
                     .accessibilityLabel("Invite friends")
             }
@@ -36,6 +36,16 @@ struct ParticipantRow: View {
         case .like: return .like
         case .dislike: return .dislike
         case nil: return .pending
+        }
+    }
+}
+
+extension View {
+    @ViewBuilder func inviteStyle() -> some View {
+        if #available(iOS 26, *) {
+            buttonStyle(.glass)
+        } else {
+            buttonStyle(.bordered)
         }
     }
 }

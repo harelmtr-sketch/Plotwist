@@ -95,9 +95,9 @@ struct WheelView: View {
         if session.phase == .searching {
             ProgressView().accessibilityLabel("Finding nearby places")
         } else if session.phase == .spinning {
-            Image(systemName: "arrow.trianglehead.clockwise")
+            Image(systemName: "arrow.clockwise")
                 .font(AppTheme.font(.title3, weight: .semibold))
-                .symbolEffect(.rotate, options: .repeating, isActive: !reduceMotion)
+                .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
                 .accessibilityLabel("Spinning")
         } else if let highlightedIndex {
             Text(Activity.wheel[highlightedIndex].name)
