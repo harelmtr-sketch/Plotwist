@@ -34,7 +34,7 @@ struct PlaceSearch: PlaceSearching {
         request.naturalLanguageQuery = spec.query
         request.resultTypes = .pointOfInterest
         request.region = region
-        request.regionPriority = .required
+        if #available(iOS 18, *) { request.regionPriority = .required }
         if !spec.categories.isEmpty {
             request.pointOfInterestFilter = MKPointOfInterestFilter(including: spec.categories)
         }

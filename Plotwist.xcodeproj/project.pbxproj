@@ -4,6 +4,9 @@
 	classes = {};
 	objectVersion = 77;
 	objects = {
+		C10000000000000000000001 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/supabase/supabase-swift.git"; requirement = {kind = exactVersion; version = 2.55.8; }; };
+		C10000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = C10000000000000000000001; productName = Supabase; };
+		C10000000000000000000003 = {isa = PBXBuildFile; productRef = C10000000000000000000002; };
 
 /* Begin PBXContainerItemProxy section */
 		B10000000000000000000003 = {
@@ -64,6 +67,7 @@
 			dependencies = ();
 			fileSystemSynchronizedGroups = (A10000000000000000000002 /* Plotwist */);
 			name = Plotwist;
+			packageProductDependencies = (C10000000000000000000002);
 			productName = Plotwist;
 			productReference = A10000000000000000000001 /* Plotwist.app */;
 			productType = "com.apple.product-type.application";
@@ -85,6 +89,7 @@
 /* Begin PBXProject section */
 		A10000000000000000000007 /* Project object */ = {
 			isa = PBXProject;
+			packageReferences = (C10000000000000000000001);
 			attributes = {LastUpgradeCheck = 2630;};
 			buildConfigurationList = A10000000000000000000008 /* Project configurations */;
 			developmentRegion = en;
@@ -105,7 +110,7 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A10000000000000000000010 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000010 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (C10000000000000000000003); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXResourcesBuildPhase section */
@@ -117,7 +122,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				SDKROOT = iphoneos;
 				ENABLE_TESTABILITY = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
@@ -130,7 +135,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_VERSION = 6.0;
@@ -144,7 +149,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist uses your location to find nearby places for your crew when you spin.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist shares your location with your crew when you ready up and uses it to find nearby places.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				MARKETING_VERSION = 0.2.0;
@@ -162,7 +167,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist uses your location to find nearby places for your crew when you spin.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist shares your location with your crew when you ready up and uses it to find nearby places.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				MARKETING_VERSION = 0.2.0;

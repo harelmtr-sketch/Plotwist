@@ -8,6 +8,7 @@ struct ParticipantAvatar: View {
         #if DEBUG
         if participant.debugCoordinate != nil { return Image(systemName: "person.circle.fill") }
         #endif
+        if UUID(uuidString: participant.id) != nil { return Image(systemName: "person.circle.fill") }
         return Image("profile-\(participant.id)")
     }
 
@@ -16,7 +17,7 @@ struct ParticipantAvatar: View {
             Image(systemName: "crown.fill")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(AppTheme.gold)
-                .opacity(participant.id == SessionStore.hostID ? 1 : 0)
+                .opacity(participant.isHost ? 1 : 0)
                 .accessibilityHidden(true)
 
             avatar
@@ -36,6 +37,6 @@ struct ParticipantAvatar: View {
         }
         .frame(minWidth: 64)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(participant.name), \(participant.id == SessionStore.hostID ? "host, " : "")\(status.label)")
+        .accessibilityLabel("\(participant.name), \(participant.isHost ? "host, " : "")\(status.label)")
     }
 }

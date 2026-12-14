@@ -96,7 +96,7 @@ struct PlacePickerTests {
 
 @MainActor
 func testPlace(_ index: Int) -> Place {
-    let item = MKMapItem(location: CLLocation(latitude: Double(index) / 1_000, longitude: 0), address: nil)
+    let item = MKMapItem(placemark: MKPlacemark(coordinate: .init(latitude: Double(index) / 1_000, longitude: 0)))
     item.name = String(index)
     return Place(item: item, origin: CLLocation(latitude: 0, longitude: 0))!
 }

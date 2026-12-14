@@ -2,24 +2,24 @@
 
 **Three spins. One adventure.**
 
-Plotwist turns “what should we do?” into a three-spin adventure. Spin the wheel, discover a nearby place, and vote on the plan. Start alone or use a simulated friend room to try the group flow on one iPhone.
+Plotwist turns “what should we do?” into a three-spin adventure. Spin the wheel, discover a nearby place, and vote on the plan. Start alone or invite friends on their own phones.
 
 ## What’s in the app
 
 - An eight-activity wheel with tap and flick gestures, upright emoji, and haptic feedback.
 - A calendar for sample past adventures that preserves today’s session.
-- Native invitation sharing, local friend readiness, and host-only group spins.
+- Native invitation sharing, live crew readiness, and host-only group spins.
 - Photo-backed destination sheets with majority voting, reaction animations, and a three-spin limit.
 
-Nearby search needs a network connection. Plotwist requests location access when you spin. It uses the ready crew’s midpoint when everyone shares a confirmed city and country and stays within 40 km of the midpoint. Otherwise it searches around the host. If the host location is unavailable, the demo uses Netanya and offers a link to Settings.
+Nearby search needs a network connection. Plotwist requests location when you spin solo or ready up in a crew. Ready members share a location snapshot until they unready or leave. It uses the ready crew’s midpoint when everyone shares a confirmed city and country and stays within 40 km of the midpoint. Otherwise it searches around the host. If the host location is unavailable, the demo uses Netanya and offers a link to Settings.
 
 Travel time and transport set the straight-line radius, with a 500 m minimum. Walking uses 5 km/h, transit 15 km/h and driving 30 km/h. “Any” uses 30 minutes or driving for the corresponding preference. The budget hints in Preferences describe activities. They don’t filter places.
 
-The calendar history, category photos, room codes and friends remain illustrative. Joining and voting happen on one device.
+The calendar history and category photos remain illustrative. Crew data uses the [live Supabase project](supabase/README.md) and anonymous sign-in.
 
 ## Run locally
 
-Use macOS with Xcode 26 or later and an iOS 26+ simulator or iPhone. The app is written in Swift 6 and SwiftUI and has zero package dependencies.
+Use macOS with Xcode 26 or later and an iOS 17+ simulator or iPhone. The app is written in Swift 6 and SwiftUI and uses supabase-swift via Swift Package Manager.
 
 1. Open `Plotwist.xcodeproj` and select the **Plotwist** scheme.
 2. Choose a simulator and run, or follow the [first-time iPhone installation guide](#install-on-a-new-iphone).
@@ -27,7 +27,7 @@ Use macOS with Xcode 26 or later and an iOS 26+ simulator or iPhone. The app is 
 
 ### Install on a new iPhone
 
-This demo is installed from source through Xcode. You’ll need a Mac with Xcode 26 or later, an Apple Account, and an iPhone running iOS 26 or later.
+This demo is installed from source through Xcode. You’ll need a Mac with Xcode 26 or later, an Apple Account, and an iPhone running iOS 17 or later.
 
 1. **Get the project.** On the Mac, clone the repository and open the Xcode project.
 
@@ -44,14 +44,14 @@ This demo is installed from source through Xcode. You’ll need a Mac with Xcode
 
 ### Try a group session
 
-1. Open **Invite friends**, create a demo room, and add friends using **Host controls**.
-2. Simulated friends mark themselves ready about two seconds after joining. Return to the wheel and tap **I’m ready**. The host can spin when everyone is ready.
-3. Vote on the destination and use **Simulate friend votes** to cast the other votes. A strict dislike majority replaces the candidate immediately. Approval requires all votes and a strict like majority. A tie or an exhausted category returns to the wheel if spins remain.
+1. Open **Invite friends**, enter a display name and crew name, and choose **Create crew**. Share the code. Friends choose **Join crew** and enter their names and the code.
+2. Return to the wheel and tap **I’m ready** on each device. Allow location while using the app. Only the host can spin when everyone is ready.
+3. Vote on the destination from each phone. Keep the host online to resolve votes. A strict dislike majority replaces the candidate immediately. Approval requires all votes and a strict like majority. A tie or an exhausted category returns to the wheel if spins remain.
 4. Each available activity has equal odds. Each suggestion comes from its five nearest eligible places. The device remembers disliked places and skips approved places for 30 days.
 
 ### Debug crews
 
-In a Debug build, create a demo room and choose **Invite a debug guest**. Select a preset or enter decimal latitude and longitude. The optional offset moves the guest up to 3 km. The host uses the device location. The wheel and destination show the origin decision in Debug builds.
+In a Debug build, choose **Create local debug crew** and choose **Invite a debug guest**. Select a preset or enter decimal latitude and longitude. The optional offset moves the guest up to 3 km. The host uses the device location. The wheel and destination show the origin decision in Debug builds.
 
 To seed three ready guests and a ready host, run the following with an installed Debug build and one booted simulator.
 

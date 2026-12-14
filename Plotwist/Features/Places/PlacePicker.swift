@@ -33,9 +33,9 @@ enum PlacePicker {
         )
     }
 
-    static func eligible(_ places: [Place], radius: Double, excluding excluded: Set<String>) -> [Place] {
+    @MainActor static func eligible(_ places: [Place], radius: Double, excluding excluded: Set<String>) -> [Place] {
         var seen = excluded
-        return places.filter { $0.distance <= radius }
+        return places.filter { $0.distance <= radius && !excluded.contains($0.previousID) }
             .sorted { $0.distance < $1.distance }
             .filter { seen.insert($0.id).inserted }
     }

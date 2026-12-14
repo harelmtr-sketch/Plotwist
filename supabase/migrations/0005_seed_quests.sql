@@ -1,0 +1,27 @@
+-- Generic quest seeds, 3 per wheel category
+insert into public.quests (category, title, description, xp, difficulty) values
+  ('coffee', 'Order Off-Menu', 'Everyone orders something they have never tried before.', 20, 'easy'),
+  ('coffee', 'Latte Art Judge', 'Rate each other''s drinks out of 10. Winner picks the next spot.', 20, 'easy'),
+  ('coffee', 'Barista Chat', 'Ask the barista for their favorite drink and order it.', 30, 'medium'),
+  ('bowling', 'First Strike', 'Anyone in the crew bowls a strike.', 30, 'medium'),
+  ('bowling', 'Opposite Hand', 'Play one full frame with your non-dominant hand.', 20, 'easy'),
+  ('bowling', 'Turkey', 'Bowl three strikes in a row.', 60, 'hard'),
+  ('nature', 'Summit Selfie', 'Reach the highest point nearby and take a crew photo.', 30, 'medium'),
+  ('nature', 'Phone-Free Walk', 'Walk 20 minutes without anyone checking their phone.', 30, 'medium'),
+  ('nature', 'Spot Five', 'Find five different birds, flowers or trees and name them.', 20, 'easy'),
+  ('food', 'Share Everything', 'Order dishes for the table and everyone tries every dish.', 20, 'easy'),
+  ('food', 'Spice Level Up', 'Everyone orders one level spicier than usual.', 30, 'medium'),
+  ('food', 'Chef''s Choice', 'Ask the staff to pick your order.', 30, 'medium'),
+  ('cinema', 'Front Row', 'Sit in a row you would never usually pick.', 20, 'easy'),
+  ('cinema', 'Blind Pick', 'Pick the movie without reading anything about it.', 30, 'medium'),
+  ('cinema', 'Post-Credits Debate', 'Each person rates the movie and defends it in 30 seconds.', 20, 'easy'),
+  ('pool', 'Called Shot', 'Call your pocket and sink it.', 20, 'easy'),
+  ('pool', 'Bank Shot', 'Sink a ball off at least one cushion.', 30, 'medium'),
+  ('pool', 'Run the Table', 'Clear three balls in a single turn.', 60, 'hard'),
+  ('beach', 'Sunset Shot', 'Get a crew photo during sunset.', 20, 'easy'),
+  ('beach', 'Sand Build', 'Build something together in 10 minutes.', 30, 'medium'),
+  ('beach', 'First In', 'Everyone gets their feet in the water.', 20, 'easy'),
+  ('arcade', 'High Score', 'Get your name on any machine''s leaderboard.', 60, 'hard'),
+  ('arcade', 'Ticket Pool', 'Pool tickets and win one prize for the crew.', 30, 'medium'),
+  ('arcade', 'Rematch', 'Challenge a crewmate to a 1v1, best of three.', 20, 'easy')
+on conflict (category, title) do nothing;

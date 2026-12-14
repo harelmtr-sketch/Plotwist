@@ -18,9 +18,9 @@ struct Activity: Identifiable {
         case coffee, bowling, nature, food, cinema, pool, beach, arcade
 
         var search: (query: String, categories: [MKPointOfInterestCategory]) {
-            switch self {
+            return switch self {
             case .coffee: ("Cafe", [.cafe])
-            case .bowling: ("Bowling", [.bowling])
+            case .bowling: ("Bowling", bowlingCategories)
             case .nature: ("Park", [.park, .nationalPark])
             case .food: ("Restaurant", [.restaurant])
             case .cinema: ("Movie theater", [.movieTheater])
@@ -28,6 +28,11 @@ struct Activity: Identifiable {
             case .beach: ("Beach", [.beach])
             case .arcade: ("Video arcade", [])
             }
+        }
+
+        private var bowlingCategories: [MKPointOfInterestCategory] {
+            if #available(iOS 18, *) { return [.bowling] }
+            return []
         }
 
         var budgetHint: Budget {
