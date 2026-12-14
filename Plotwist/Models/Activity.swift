@@ -1,18 +1,58 @@
+import MapKit
+
+enum Budget: String, CaseIterable {
+    case any = "Any", free = "Free", low = "Low", flexible = "Flexible"
+
+    var hint: String? {
+        switch self {
+        case .any: nil
+        case .free: "Free"
+        case .low: "$"
+        case .flexible: "$$"
+        }
+    }
+}
+
 struct Activity: Identifiable {
-    let id: String
+    enum Kind: String {
+        case coffee, bowling, nature, food, cinema, pool, beach, arcade
+
+        var search: (query: String, categories: [MKPointOfInterestCategory]) {
+            switch self {
+            case .coffee: ("Cafe", [.cafe])
+            case .bowling: ("Bowling", [.bowling])
+            case .nature: ("Park", [.park, .nationalPark])
+            case .food: ("Restaurant", [.restaurant])
+            case .cinema: ("Movie theater", [.movieTheater])
+            case .pool: ("Billiards pool hall", [])
+            case .beach: ("Beach", [.beach])
+            case .arcade: ("Video arcade", [])
+            }
+        }
+
+        var budgetHint: Budget {
+            switch self {
+            case .nature, .beach: .free
+            case .coffee, .food, .pool: .low
+            case .bowling, .cinema, .arcade: .flexible
+            }
+        }
+    }
+
+    let id: Kind
     let name: String
     let emoji: String
     let color: UInt32
     let sampleDestination: String
 
     static let wheel: [Activity] = [
-        Activity(id: "coffee", name: "Coffee", emoji: "☕", color: 0xB9C9F5, sampleDestination: "Juniper Coffee"),
-        Activity(id: "bowling", name: "Bowling", emoji: "🎳", color: 0xDACAF1, sampleDestination: "Lucky Lane Bowling"),
-        Activity(id: "nature", name: "Nature", emoji: "🌳", color: 0xF4CDAF, sampleDestination: "Cedar Loop Trail"),
-        Activity(id: "food", name: "Food", emoji: "🍕", color: 0xF6E2A1, sampleDestination: "Corner Slice"),
-        Activity(id: "cinema", name: "Cinema", emoji: "🎬", color: 0xB9DFD0, sampleDestination: "Moonlight Cinema"),
-        Activity(id: "pool", name: "Pool / games", emoji: "🎱", color: 0xECC1D4, sampleDestination: "Side Pocket Billiards"),
-        Activity(id: "beach", name: "Beach / outdoors", emoji: "🏖️", color: 0xC4DDF0, sampleDestination: "Seabreeze Beach"),
-        Activity(id: "arcade", name: "Arcade", emoji: "🎮", color: 0xD5E5AE, sampleDestination: "Pixel Pier Arcade")
+        Activity(id: .coffee, name: "Coffee", emoji: "☕", color: 0xB9C9F5, sampleDestination: "Juniper Coffee"),
+        Activity(id: .bowling, name: "Bowling", emoji: "🎳", color: 0xDACAF1, sampleDestination: "Lucky Lane Bowling"),
+        Activity(id: .nature, name: "Nature", emoji: "🌳", color: 0xF4CDAF, sampleDestination: "Cedar Loop Trail"),
+        Activity(id: .food, name: "Food", emoji: "🍕", color: 0xF6E2A1, sampleDestination: "Corner Slice"),
+        Activity(id: .cinema, name: "Cinema", emoji: "🎬", color: 0xB9DFD0, sampleDestination: "Moonlight Cinema"),
+        Activity(id: .pool, name: "Pool / games", emoji: "🎱", color: 0xECC1D4, sampleDestination: "Side Pocket Billiards"),
+        Activity(id: .beach, name: "Beach / outdoors", emoji: "🏖️", color: 0xC4DDF0, sampleDestination: "Seabreeze Beach"),
+        Activity(id: .arcade, name: "Arcade", emoji: "🎮", color: 0xD5E5AE, sampleDestination: "Pixel Pier Arcade")
     ]
 }

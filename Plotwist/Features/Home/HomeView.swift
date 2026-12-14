@@ -3,14 +3,14 @@ import UIKit
 
 struct HomeView: View {
     private enum Sheet: Identifiable {
-        case calendar, invitation, preferences, destination(Int)
+        case calendar, invitation, preferences, destination
 
         var id: String {
             switch self {
             case .calendar: "calendar"
             case .invitation: "invitation"
             case .preferences: "preferences"
-            case .destination(let index): "destination-\(index)"
+            case .destination: "destination"
             }
         }
     }
@@ -47,7 +47,7 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Calendar", systemImage: "calendar") { sheet = .calendar }
-                        .disabled(session.phase == .spinning)
+                        .disabled(session.busy)
                 }
                 ToolbarItem(placement: .principal) {
                     Text(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
@@ -58,7 +58,7 @@ struct HomeView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Preferences", systemImage: "slider.horizontal.3") { sheet = .preferences }
-                        .disabled(session.phase == .spinning)
+                        .disabled(session.busy)
                 }
             }
             .sheet(item: $sheet) { active in
@@ -69,16 +69,22 @@ struct HomeView: View {
                     GroupSheet(session: session)
                 case .preferences:
                     PreferencesSheet(session: session)
-                case .destination(let index):
-                    DestinationSheet(destination: MockDestination(index: index), session: session)
+                case .destination:
+                    DestinationSheet(session: session)
                         .presentationDetents([.medium, .large])
                         .presentationDragIndicator(.visible)
                         .presentationBackgroundInteraction(.disabled)
                 }
             }
+            #if DEBUG
+            .task {
+                session.seedDebugCrew(ProcessInfo.processInfo.environment["PlotwistDebugCrew"]
+                    ?? UserDefaults.standard.string(forKey: "PlotwistDebugCrew"))
+            }
+            #endif
             .onChange(of: session.phase) { _, phase in
-                if phase == .revealed, let index = session.selection {
-                    sheet = .destination(index)
+                if phase == .revealed {
+                    sheet = .destination
                 }
             }
         }
@@ -88,7 +94,7 @@ struct HomeView: View {
         ZStack {
             VStack(spacing: 16) {
                 WheelView(session: session, sheetIsPresented: sheet != nil || !isToday) {
-                    if let index = session.selection { sheet = .destination(index) }
+                    sheet = .destination
                 }
                 .frame(maxWidth: diameter)
 
@@ -104,6 +110,19 @@ struct HomeView: View {
                 Text(session.remaining == 1 ? "1 spin left" : "\(session.remaining) spins left")
                     .font(AppTheme.font(.subheadline))
                     .foregroundStyle(AppTheme.secondary)
+                if let message = session.searchMessage {
+                    Text(message)
+                        .font(AppTheme.font(.subheadline))
+                        .multilineTextAlignment(.center)
+                }
+                if session.usingDemoLocation { LocationNotice() }
+                #if DEBUG
+                if let origin = session.origin {
+                    Text(origin.label)
+                        .font(AppTheme.font(.caption))
+                        .foregroundStyle(AppTheme.secondary)
+                }
+                #endif
             }
             .opacity(isToday ? 1 : 0)
             .allowsHitTesting(isToday)
@@ -114,7 +133,7 @@ struct HomeView: View {
                     Text("Sample past adventure")
                         .font(AppTheme.font(.subheadline))
                         .foregroundStyle(AppTheme.secondary)
-                    DestinationSummary(destination: .historical(on: date))
+                    DestinationSummary.historical(on: date)
                 }
             }
         }
@@ -129,7 +148,7 @@ struct HomeView: View {
                 Text("\(session.readyCount)/\(session.participants.count) ready")
                     .font(AppTheme.font(.subheadline, weight: .semibold))
                 ParticipantRow(participants: session.participants, invite: { sheet = .invitation })
-                    .disabled(session.phase == .spinning)
+                    .disabled(session.busy)
                 Button(host.ready ? "Ready" : "I'm ready",
                        systemImage: host.ready ? "checkmark" : "hand.thumbsup") {
                     session.toggleReadiness(host.id)
@@ -155,7 +174,7 @@ struct HomeView: View {
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .accessibilityLabel("Invite friends")
-                    .disabled(session.phase == .spinning)
+                    .disabled(session.busy)
                 }
             }
         }

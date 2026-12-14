@@ -1,0 +1,50 @@
+import MapKit
+
+@MainActor
+protocol PlaceSearching {
+    func search(around center: CLLocationCoordinate2D, radius: Double) async throws -> [[Place]]
+}
+
+struct PlaceSearch: PlaceSearching {
+    func search(around center: CLLocationCoordinate2D, radius: Double) async throws -> [[Place]] {
+        let region = MKCoordinateRegion(center: center, latitudinalMeters: radius * 2, longitudinalMeters: radius * 2)
+        let origin = CLLocation(latitude: center.latitude, longitude: center.longitude)
+        return try await withThrowingTaskGroup(of: (Int, [Place]?).self) { group in
+            for (index, activity) in Activity.wheel.enumerated() {
+                group.addTask {
+                    let places = await search(activity: activity, region: region, origin: origin)
+                    return (index, places)
+                }
+            }
+
+            var results = Array(repeating: [Place](), count: Activity.wheel.count)
+            var failed = false
+            for try await (index, places) in group {
+                if let places { results[index] = places }
+                else { failed = true }
+            }
+            if failed && results.allSatisfy(\.isEmpty) { throw URLError(.cannotLoadFromNetwork) }
+            return results
+        }
+    }
+
+    private func search(activity: Activity, region: MKCoordinateRegion, origin: CLLocation) async -> [Place]? {
+        let spec = activity.id.search
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = spec.query
+        request.resultTypes = .pointOfInterest
+        request.region = region
+        request.regionPriority = .required
+        if !spec.categories.isEmpty {
+            request.pointOfInterestFilter = MKPointOfInterestFilter(including: spec.categories)
+        }
+        do {
+            let response = try await MKLocalSearch(request: request).start()
+            return response.mapItems.compactMap { Place(item: $0, origin: origin) }
+        } catch MKError.placemarkNotFound {
+            return []
+        } catch {
+            return nil
+        }
+    }
+}
