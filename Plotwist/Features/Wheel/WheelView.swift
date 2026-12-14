@@ -43,7 +43,8 @@ struct WheelView: View {
             let hubDiameter = max(44, min(80, diameter * 0.28))
 
             ZStack(alignment: .top) {
-                WheelDisc(activities: Activity.wheel, highlightedIndex: highlightedIndex, rotation: angle)
+                WheelDisc(activities: Activity.wheel, unavailable: session.unavailable,
+                          highlightedIndex: highlightedIndex, rotation: angle)
                     .rotationEffect(.degrees(angle))
                     .contentShape(Circle())
                     .gesture(rimDrag(diameter: diameter, hubDiameter: hubDiameter))
@@ -54,13 +55,14 @@ struct WheelView: View {
                             .overlay {
                                 Button {
                                     if highlightedIndex != nil { showDestination() }
-                                    else { session.beginSpin() }
+                                    else { Task { await session.beginSpin() } }
                                 } label: {
                                     hubLabel
                                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                                         .padding(4)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityValue(availability)
                                 .contentShape(Circle())
                                 .disabled(!session.canSpin && highlightedIndex == nil)
                             }
@@ -90,7 +92,9 @@ struct WheelView: View {
     }
 
     @ViewBuilder private var hubLabel: some View {
-        if session.phase == .spinning {
+        if session.phase == .searching {
+            ProgressView().accessibilityLabel("Finding nearby places")
+        } else if session.phase == .spinning {
             Image(systemName: "arrow.trianglehead.clockwise")
                 .font(AppTheme.font(.title3, weight: .semibold))
                 .symbolEffect(.rotate, options: .repeating, isActive: !reduceMotion)
@@ -113,6 +117,14 @@ struct WheelView: View {
             .font(AppTheme.font(.caption, weight: .semibold))
             .foregroundStyle(AppTheme.secondary)
         }
+    }
+
+    private var availability: String {
+        guard session.selection != nil || !session.unavailable.isEmpty else { return "" }
+        let names = Activity.wheel.enumerated().compactMap { index, activity in
+            session.unavailable.contains(index) ? nil : activity.name
+        }
+        return names.isEmpty ? "No activities available" : "Available: \(names.formatted(.list(type: .and)))"
     }
 
     private var canDrag: Bool {
@@ -145,7 +157,8 @@ struct WheelView: View {
             .onEnded { value in
                 guard canDrag, let dragTime, value.time.timeIntervalSince(dragTime) < 0.12,
                       abs(dragVelocity) >= 110 else { return }
-                session.beginSpin(direction: dragVelocity < 0 ? -1 : 1)
+                let direction = dragVelocity < 0 ? -1.0 : 1.0
+                Task { await session.beginSpin(direction: direction) }
             }
     }
 

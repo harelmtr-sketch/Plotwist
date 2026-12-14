@@ -9,33 +9,26 @@ struct PreferencesSheet: View {
             Form {
                 Section {
                     Picker("Travel time", selection: $session.travelTime) {
-                        ForEach(["Any", "15 minutes", "30 minutes"], id: \.self) { Text($0) }
+                        ForEach(TravelTime.allCases, id: \.self) { Text($0.rawValue) }
                     }
                     Picker("Budget", selection: $session.budget) {
-                        ForEach(["Any", "Free", "Low", "Flexible"], id: \.self) { Text($0) }
+                        ForEach(Budget.allCases, id: \.self) { Text($0.rawValue) }
                     }
                     Picker("Transportation", selection: $session.transportation) {
-                        ForEach(["Any", "Walk", "Transit", "Drive"], id: \.self) { Text($0) }
+                        ForEach(Transportation.allCases, id: \.self) { Text($0.rawValue) }
                     }
                 } footer: {
-                    Text("Illustrative preferences for the offline demo.")
+                    VStack(alignment: .leading) {
+                        Text("Any allows up to 30 minutes by car. Budget hints don’t filter places.")
+                        if let hint = session.budget.hint {
+                            let names = Activity.wheel.filter { $0.id.budgetHint == session.budget }.map(\.name)
+                            Text("\(hint) · \(names.formatted(.list(type: .and)))")
+                        }
+                    }
                 }
 
                 Section {
                     Toggle("Wheel haptics", isOn: $session.haptics)
-                }
-
-                Section {
-                    Picker("Wheel result", selection: $session.demoSelection) {
-                        Text("Random").tag(nil as Int?)
-                        ForEach(Activity.wheel.indices, id: \.self) { index in
-                            Text(Activity.wheel[index].name).tag(index as Int?)
-                        }
-                    }
-                } header: {
-                    Text("Demo controls")
-                } footer: {
-                    Text("Pick a repeatable result for recording.")
                 }
             }
             .scrollContentBackground(.hidden)

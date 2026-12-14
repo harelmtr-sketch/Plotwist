@@ -4,6 +4,13 @@ struct ParticipantAvatar: View {
     let participant: SessionStore.Participant
     let status: ParticipantStatus
 
+    private var avatar: Image {
+        #if DEBUG
+        if participant.debugCoordinate != nil { return Image(systemName: "person.circle.fill") }
+        #endif
+        return Image("profile-\(participant.id)")
+    }
+
     var body: some View {
         VStack(spacing: 4) {
             Image(systemName: "crown.fill")
@@ -12,7 +19,7 @@ struct ParticipantAvatar: View {
                 .opacity(participant.id == SessionStore.hostID ? 1 : 0)
                 .accessibilityHidden(true)
 
-            Image("profile-\(participant.id)")
+            avatar
                 .resizable()
                 .scaledToFill()
                 .frame(width: 52, height: 52)

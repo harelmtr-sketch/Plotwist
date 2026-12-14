@@ -6,6 +6,9 @@ struct GroupSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
     @State private var confirmingLeave = false
+    #if DEBUG
+    @State private var showingDebugCrew = false
+    #endif
     private let code = "PLOT26"
 
     var body: some View {
@@ -93,6 +96,13 @@ struct GroupSheet: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Host controls")
                 .font(AppTheme.font(.headline, weight: .semibold))
+            #if DEBUG
+            Button("Invite a debug guest", systemImage: "person.badge.plus") {
+                showingDebugCrew = true
+            }
+            .frame(minHeight: 44)
+            .sheet(isPresented: $showingDebugCrew) { DebugCrewSheet(session: session) }
+            #endif
             if !session.availableFriends.isEmpty {
                 Menu("Simulate a friend joining", systemImage: "person.badge.plus") {
                     ForEach(session.availableFriends) { friend in

@@ -5,8 +5,23 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		B10000000000000000000003 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000007 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000005;
+			remoteInfo = Plotwist;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		B10000000000000000000004 = {isa = PBXTargetDependency; target = A10000000000000000000005 /* Plotwist */; targetProxy = B10000000000000000000003; };
+/* End PBXTargetDependency section */
+
 /* Begin PBXFileReference section */
 		A10000000000000000000001 /* Plotwist.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Plotwist.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000001 /* PlotwistTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PlotwistTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -15,6 +30,7 @@
 			path = Plotwist;
 			sourceTree = "<group>";
 		};
+		B10000000000000000000002 /* PlotwistTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PlotwistTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXGroup section */
@@ -22,13 +38,14 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000002 /* Plotwist */,
+				B10000000000000000000002 /* PlotwistTests */,
 				A10000000000000000000004 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
 		A10000000000000000000004 /* Products */ = {
 			isa = PBXGroup;
-			children = (A10000000000000000000001 /* Plotwist.app */);
+			children = (A10000000000000000000001 /* Plotwist.app */, B10000000000000000000001 /* PlotwistTests.xctest */);
 			name = Products;
 			sourceTree = "<group>";
 		};
@@ -51,6 +68,18 @@
 			productReference = A10000000000000000000001 /* Plotwist.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B10000000000000000000005 /* PlotwistTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10000000000000000000009 /* Test configurations */;
+			buildPhases = (B10000000000000000000006 /* Sources */);
+			buildRules = ();
+			dependencies = (B10000000000000000000004);
+			fileSystemSynchronizedGroups = (B10000000000000000000002 /* PlotwistTests */);
+			name = PlotwistTests;
+			productName = PlotwistTests;
+			productReference = B10000000000000000000001 /* PlotwistTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -66,12 +95,13 @@
 			productRefGroup = A10000000000000000000004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (A10000000000000000000005 /* Plotwist */);
+			targets = (A10000000000000000000005 /* Plotwist */, B10000000000000000000005 /* PlotwistTests */);
 		};
 /* End PBXProject section */
 
 /* Begin PBXSourcesBuildPhase section */
 		A10000000000000000000006 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B10000000000000000000006 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -89,6 +119,7 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				SDKROOT = iphoneos;
+				ENABLE_TESTABILITY = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
@@ -113,6 +144,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist uses your location to find nearby places for your crew when you spin.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				MARKETING_VERSION = 0.2.0;
@@ -130,6 +162,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist uses your location to find nearby places for your crew when you spin.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				MARKETING_VERSION = 0.2.0;
@@ -137,6 +170,30 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B10000000000000000000014 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.plotwist.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Plotwist.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Plotwist";
+			};
+			name = Debug;
+		};
+		B10000000000000000000015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.plotwist.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Plotwist.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Plotwist";
 			};
 			name = Release;
 		};
@@ -152,6 +209,12 @@
 		A10000000000000000000009 /* Target configurations */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (A10000000000000000000014 /* Debug */, A10000000000000000000015 /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10000000000000000000009 /* Test configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (B10000000000000000000014 /* Debug */, B10000000000000000000015 /* Release */);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};

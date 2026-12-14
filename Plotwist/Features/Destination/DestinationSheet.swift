@@ -2,18 +2,10 @@ import SwiftUI
 import UIKit
 
 struct DestinationSheet: View {
-    let destination: MockDestination
     let session: SessionStore
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var resolved: Bool { session.phase == .committed || session.phase == .ended }
-    private var wasRejected: Bool { session.phase == .ready && session.selection == nil }
-    private var roster: [SessionStore.Participant] {
-        session.participants.isEmpty
-            ? [.init(id: SessionStore.hostID, name: "You", ready: true)]
-            : session.participants
-    }
 
     var body: some View {
         ScrollView {
@@ -21,8 +13,25 @@ struct DestinationSheet: View {
                 Text(heading)
                     .font(AppTheme.font(.subheadline, weight: .semibold))
                     .foregroundStyle(AppTheme.secondary)
-                DestinationSummary(destination: destination)
-                ParticipantRow(participants: roster, votes: session.votes)
+                if let place = session.place, let index = session.selection {
+                    Button {
+                        place.getDirections(by: session.transportation)
+                    } label: {
+                        DestinationSummary(activity: Activity.wheel[index], place: place)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Get directions")
+                }
+                #if DEBUG
+                if let origin = session.origin {
+                    Text(origin.label)
+                        .font(AppTheme.font(.caption))
+                        .foregroundStyle(AppTheme.secondary)
+                }
+                #endif
+                if session.usingDemoLocation { LocationNotice() }
+                ParticipantRow(participants: session.crew, votes: session.votes)
                 Text("\(session.voteCount)/\(session.voterCount) voted · \(session.likeCount) liked")
                     .font(AppTheme.font(.subheadline))
                     .accessibilityAddTraits(.updatesFrequently)
@@ -48,6 +57,12 @@ struct DestinationSheet: View {
                 Text(session.remaining == 1 ? "1 spin left" : "\(session.remaining) spins left")
                     .font(AppTheme.font(.footnote))
                     .foregroundStyle(AppTheme.secondary)
+                if session.phase == .revealed, session.remaining > 0 {
+                    Button("Back to wheel for another spin", systemImage: "arrow.clockwise") {
+                        session.returnToWheel()
+                    }
+                    .frame(minHeight: 44)
+                }
                 if resolved {
                     Button(session.phase == .ended ? "End session" : "Start a new session") {
                         session.reset()
@@ -61,19 +76,17 @@ struct DestinationSheet: View {
             .frame(maxWidth: .infinity)
         }
         .background { AppBackground() }
-        .task(id: wasRejected) {
-            guard wasRejected else { return }
-            try? await Task.sleep(for: .milliseconds(reduceMotion ? 150 : 750))
-            if !Task.isCancelled { dismiss() }
+        .onChange(of: session.phase) { _, phase in
+            if phase == .ready { dismiss() }
         }
     }
 
     private var heading: String {
         switch session.phase {
-        case .committed: "Approved · Sample destination"
+        case .committed: "Approved · Get directions"
         case .ended: "No destination picked"
         case .ready: "Let's spin again"
-        default: "Sample destination"
+        default: "Tap the place for directions"
         }
     }
 

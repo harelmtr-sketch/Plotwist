@@ -2,16 +2,20 @@
 
 **Three spins. One adventure.**
 
-Plotwist turns “what should we do?” into a three-spin adventure. Spin the wheel, discover a sample destination, and vote on the plan. Start alone or use a simulated friend room to try the group flow on one iPhone.
+Plotwist turns “what should we do?” into a three-spin adventure. Spin the wheel, discover a nearby place, and vote on the plan. Start alone or use a simulated friend room to try the group flow on one iPhone.
 
-## What’s in v0.2
+## What’s in the app
 
 - An eight-activity wheel with tap and flick gestures, upright emoji, and haptic feedback.
 - A calendar for sample past adventures that preserves today’s session.
 - Native invitation sharing, local friend readiness, and host-only group spins.
 - Photo-backed destination sheets with majority voting, reaction animations, and a three-spin limit.
 
-This is an offline smoke-test demo. Destination photos, travel times, prices, and friends are illustrative. Shared room codes demonstrate the system share sheet. Friends join and vote through local simulation controls.
+Nearby search needs a network connection. Plotwist requests location access when you spin. It uses the ready crew’s midpoint when everyone shares a confirmed city and country and stays within 40 km of the midpoint. Otherwise it searches around the host. If the host location is unavailable, the demo uses Netanya and offers a link to Settings.
+
+Travel time and transport set the straight-line radius, with a 500 m minimum. Walking uses 5 km/h, transit 15 km/h and driving 30 km/h. “Any” uses 30 minutes or driving for the corresponding preference. The budget hints in Preferences describe activities. They don’t filter places.
+
+The calendar history, category photos, room codes and friends remain illustrative. Joining and voting happen on one device.
 
 ## Run locally
 
@@ -19,7 +23,7 @@ Use macOS with Xcode 26 or later and an iOS 26+ simulator or iPhone. The app is 
 
 1. Open `Plotwist.xcodeproj` and select the **Plotwist** scheme.
 2. Choose a simulator and run, or follow the [first-time iPhone installation guide](#install-on-a-new-iphone).
-3. Tap **Spin** or flick the rim. Vote **Like** or **Dislike** on the destination sheet. If a result is rejected and spins remain, return to the wheel for the next spin.
+3. Tap **Spin** or flick the rim. Vote **Like** or **Dislike** on the destination sheet. Tap a place for external directions. A majority dislike tries another place in the same activity for free. Return to the wheel to spend a spin on a new activity draw.
 
 ### Install on a new iPhone
 
@@ -42,28 +46,34 @@ This demo is installed from source through Xcode. You’ll need a Mac with Xcode
 
 1. Open **Invite friends**, create a demo room, and add friends using **Host controls**.
 2. Simulated friends mark themselves ready about two seconds after joining. Return to the wheel and tap **I’m ready**. The host can spin when everyone is ready.
-3. Vote on the destination and use **Simulate friend votes** to cast the other votes. All votes are required, and approval takes more than half.
+3. Vote on the destination and use **Simulate friend votes** to cast the other votes. A strict dislike majority replaces the candidate immediately. Approval requires all votes and a strict like majority. A tie or an exhausted category returns to the wheel if spins remain.
+4. Each available activity has equal odds. Each suggestion comes from its five nearest eligible places. The device remembers disliked places and skips approved places for 30 days.
 
-For repeatable recordings, set **Wheel result** in **Preferences**. Use the calendar to inspect sample adventures from past dates, then return to **Today** to continue your session.
+### Debug crews
+
+In a Debug build, create a demo room and choose **Invite a debug guest**. Select a preset or enter decimal latitude and longitude. The optional offset moves the guest up to 3 km. The host uses the device location. The wheel and destination show the origin decision in Debug builds.
+
+To seed three ready guests and a ready host, run the following with an installed Debug build and one booted simulator.
+
+```sh
+xcrun simctl location booted set 35.6812,139.7671
+xcrun simctl launch --terminate-running-process booted com.plotwist.app -PlotwistDebugCrew tokyo:4
+```
+
+The count includes the host and supports 2–12 members. The same value also works in the `PlotwistDebugCrew` environment variable. Preset IDs are `telaviv`, `netanya`, `newyork`, `london`, `paris`, `tokyo`, `saopaulo`, `sydney`, `berlin` and `zichron`. Change only the host location to test mixed cities.
 
 ## Checks
 
-Run the geometry and session checks on a Mac without booting a simulator.
+Run the **Plotwist** scheme’s tests with **⌘U** or substitute an available simulator name below.
 
 ```sh
-build_dir=$(mktemp -d)
-xcrun swiftc -swift-version 6 \
-  Plotwist/Models/Activity.swift \
-  Plotwist/Features/Session/SessionStore.swift \
-  Plotwist/Features/Wheel/WheelGeometry.swift \
-  PlotwistTests/PlotwistSmokeChecks.swift \
-  -o "$build_dir/plotwist-checks" &&
-  "$build_dir/plotwist-checks"
+xcodebuild -project Plotwist.xcodeproj -scheme Plotwist \
+  -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
-The checks cover 144 wheel landing cases, host eligibility, changing votes before resolution, ties, and the three-spin limit.
+The tests cover 144 wheel landings, readiness and voting, the spin limit, origin selection, radius, category fairness, candidate filtering and local history. They use local fixtures and do not require location access or live searches.
 
 ## Product documentation
 
-- [Product requirements and implementation spec](docs/PRD.md) covers the product goals, delivered behavior, technical decisions, and release verification.
+- [Product requirements and implementation spec](docs/PRD.md) describes the original offline demo.
 - [Original v0.1 MVP brief](docs/MVP.md) records the initial scope and wheel design.
