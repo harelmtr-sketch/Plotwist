@@ -133,19 +133,38 @@ final class CrewAPI {
                 .eq("id", value: next.id).execute()
             status = "voting"
         case .approve:
-            let visit: [String: AnyJSON] = [
-                "id": .string(pick.id), "crew_id": .string(crew.id), "session_id": .string(round.id),
-                "place_name": .string(pick.name), "place_key": .string(pick.place.id),
-                "lat": .double(pick.lat), "lon": .double(pick.lon), "category": .string(pick.category)
-            ]
-            try await client.from("visits").upsert(visit, ignoreDuplicates: true).execute()
-            status = "locked"
+            try await commitDestination(crew: crew, pick: pick)
+            return
         case .lobby: status = "lobby"
         case .end: status = "cancelled"
         }
         // Picks aren't published. Touch the session after changing the visible pick.
         try await client.from("sessions").update(["status": status]).eq("id", value: round.id)
             .eq("status", value: "voting").execute()
+    }
+
+    static func missingCommitRPC(_ error: Error) -> Bool {
+        if let error = error as? PostgrestError { return error.code == "PGRST202" }
+        return (error as? HTTPError)?.response.statusCode == 404
+    }
+
+    private func commitDestination(crew: Crew, pick: Pick) async throws {
+        do {
+            try await client.rpc("commit_destination", params: [
+                "p_session_id": pick.session_id, "p_pick_id": pick.id
+            ]).execute()
+        } catch where Self.missingCommitRPC(error) {
+            // Before 0006, require a successful voting → locked transition before recording a visit.
+            try await client.from("sessions").update(["status": "locked"])
+                .eq("id", value: pick.session_id).eq("crew_id", value: crew.id)
+                .eq("status", value: "voting").select("id").single().execute()
+            let visit: [String: AnyJSON] = [
+                "id": .string(pick.id), "crew_id": .string(crew.id), "session_id": .string(pick.session_id),
+                "place_name": .string(pick.name), "place_key": .string(pick.place.id),
+                "lat": .double(pick.lat), "lon": .double(pick.lon), "category": .string(pick.category)
+            ]
+            try await client.from("visits").upsert(visit, ignoreDuplicates: true).execute()
+        }
     }
 
     func listen(_ crew: Crew, refresh: @escaping @MainActor @Sendable () -> Void) async throws {

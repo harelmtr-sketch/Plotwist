@@ -18,6 +18,7 @@ struct HomeView: View {
     @State private var session = SessionStore()
     @State private var date = Date.now
     @State private var sheet: Sheet?
+    @State private var pendingDestination = false
     @ScaledMetric(relativeTo: .title3) private var dateSize = 20.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -63,7 +64,7 @@ struct HomeView: View {
                         .disabled(session.busy)
                 }
             }
-            .sheet(item: $sheet) { active in
+            .sheet(item: $sheet, onDismiss: presentPendingDestination) { active in
                 switch active {
                 case .calendar:
                     CalendarSheet(date: $date)
@@ -89,11 +90,17 @@ struct HomeView: View {
                 if scenePhase == .active { await session.listen() }
             }
             .onChange(of: session.phase) { _, phase in
-                if phase == .revealed || phase == .committed || phase == .ended {
-                    sheet = .destination
-                }
+                let hasDestination = phase == .revealed || phase == .committed || phase == .ended
+                pendingDestination = hasDestination && sheet != .destination
+                presentPendingDestination()
             }
         }
+    }
+
+    private func presentPendingDestination() {
+        guard pendingDestination, sheet == nil else { return }
+        pendingDestination = false
+        sheet = .destination
     }
 
     private func centerpiece(diameter: CGFloat) -> some View {

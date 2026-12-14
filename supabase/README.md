@@ -1,6 +1,6 @@
 # Plotwist Supabase backend
 
-Migrations 0001–0005 are live. **0006 is a proposal only.** It restricts session, pick and visit writes to the host and checks that ballots reference a shown pick in the same session. Until it is applied, host authority is enforced by the app only.
+Migrations 0001–0005 are live. Migration 0006 supersedes the original write policies for host authority and ballot validity. It restricts session, pick and visit writes to the host. Members can insert or update their own ballots only for shown picks in the same voting session. Until 0006 is applied, host authority is enforced by the app only.
 
 | | |
 |---|---|
@@ -75,8 +75,11 @@ Only shown picks have a shown_at time. The highest shown rank in the current spi
 is the active pick. A voting session update publishes the draw after the batch.
 On majority rejection, the host reveals the next rank and touches the session to
 notify subscribers. Alternatives cost no spins. A completed tie or exhausted draw
-returns to lobby or ends the last spin. Approval records one visit using the pick
-UUID for idempotence and locks the session. Starting over creates a new lobby.
+returns to lobby or ends the last spin. The host calls commit_destination(p_session_id, p_pick_id) to lock a voting session
+and record its visit in one transaction under RLS. Only a missing RPC triggers
+the pre-0006 fallback. It locks the session first, then writes the visit using
+the pick UUID. If that second request fails, the session can remain locked
+without a visit. Starting over creates a new lobby.
 
 Readiness shares a single coordinate with the crew. Toggling it off clears the
 coordinate. Guests can leave. Deleting a crew as host cascades to its history.

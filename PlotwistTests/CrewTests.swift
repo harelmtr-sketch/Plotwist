@@ -1,7 +1,23 @@
+import Foundation
+import Supabase
 import Testing
 @testable import Plotwist
 
 struct CrewTests {
+    @MainActor @Test func onlyMissingApprovalRPCUsesLegacyWrites() throws {
+        #expect(CrewAPI.missingCommitRPC(PostgrestError(code: "PGRST202", message: "Missing function")))
+        for code in ["42501", "P0001", "23505", "PGRST116"] {
+            #expect(!CrewAPI.missingCommitRPC(PostgrestError(code: code, message: "Rejected")))
+        }
+        #expect(!CrewAPI.missingCommitRPC(URLError(.timedOut)))
+        let url = try #require(URL(string: "https://example.org/rest/v1/rpc/commit_destination"))
+        for status in [404, 403, 500] {
+            let response = try #require(HTTPURLResponse(url: url, statusCode: status,
+                                                        httpVersion: nil, headerFields: nil))
+            #expect(CrewAPI.missingCommitRPC(HTTPError(data: Data(), response: response)) == (status == 404))
+        }
+    }
+
     @Test func guestsNeverAdvanceTheSession() {
         for dislikes in 0...3 {
             #expect(CrewDecision.resolve(host: false, members: 3, likes: 3 - dislikes, dislikes: dislikes,
