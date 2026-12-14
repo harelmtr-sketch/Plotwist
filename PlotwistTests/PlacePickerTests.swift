@@ -22,9 +22,20 @@ struct PlacePickerTests {
         #expect(PlacePicker.centroid(of: Array(members.suffix(2))) == nil)
     }
 
+    @Test func unresolvedGuestsUseHostLocation() {
+        let host = member(32, 34, host: true)
+        let guest = CrewMemberLocation(isHost: false, ready: true, sharedCoordinate: nil, city: nil)
+        let result = SearchOrigin.resolve([guest, host, guest])
+        #expect(result.reason == .guestLocationsUnavailable)
+        #expect(result.coordinate.latitude == 32)
+        #expect(result.coordinate.longitude == 34)
+        #expect(SearchOrigin.resolve([host]).reason == .solo)
+    }
+
     @Test func sameCityUsesReadyMidpoint() {
         let result = SearchOrigin.resolve([
-            member(32, 34, host: true), member(32.02, 34.04), member(1, 2, city: "Other", ready: false)
+            member(32, 34, host: true), member(32.02, 34.04), member(1, 2, city: "Other", ready: false),
+            CrewMemberLocation(isHost: false, ready: true, sharedCoordinate: nil, city: nil)
         ])
         #expect(result.reason == .midpoint(count: 2, city: "City"))
         #expect(abs(result.coordinate.latitude - 32.01) < 0.00001)
