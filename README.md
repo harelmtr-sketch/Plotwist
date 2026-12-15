@@ -77,4 +77,4 @@ The tests cover 144 wheel landings, readiness and voting, the spin limit, origin
 
 - [Product requirements and implementation spec](docs/PRD.md) describes the original offline demo.
 - [Original v0.1 MVP brief](docs/MVP.md) records the initial scope and wheel design.
-- [Host-only planning proposal](docs/HOST_ONLY_PLANNING.md) records Ilay's Dec 16, 2026 idea that only the host installs the app and shares an interactive link with friends. It is under consideration and not built.
+- [Host-only planning proposal](docs/HOST_ONLY_PLANNING.md) records Ilay's Dec 16, 2026 idea that only the host installs the app, uncovers the activity, and sends something to the group chat that friends can interact with. It is under consideration and not built.
