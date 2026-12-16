@@ -46,6 +46,33 @@ struct NeutralButton: ButtonStyle {
     }
 }
 
+extension Activity.Kind {
+    var illustrationName: String {
+        self == .bowling ? "category-bowling-example" : "category-\(rawValue)"
+    }
+
+    var illustration: UIImage? { UIImage(named: illustrationName) }
+}
+
+struct CategoryBadge: View {
+    let category: Activity.Kind
+
+    var body: some View {
+        ZStack {
+            Color.twist
+            if let image = category.illustration {
+                Image(uiImage: image).resizable().scaledToFill()
+                    .frame(width: 60, height: 60, alignment: .bottom)
+            } else {
+                Image(systemName: category.art).font(.title).foregroundStyle(Color.canvas)
+            }
+        }
+        .frame(width: 60, height: 60)
+        .clipShape(.rect(cornerRadius: 12))
+        .accessibilityHidden(true)
+    }
+}
+
 struct MysteryDoor: View {
     var phase: HostStore.Phase = .idle
     var category: Activity.Kind?
@@ -58,8 +85,8 @@ struct MysteryDoor: View {
             Image("door-aperture-dark").resizable()
             Image("door-light-aperture").resizable()
             if let category {
-                if category == .bowling {
-                    Image("category-bowling-example").resizable()
+                if let image = category.illustration {
+                    Image(uiImage: image).resizable()
                 } else {
                     GeometryReader { box in
                         Image(systemName: category.art).resizable().scaledToFit()

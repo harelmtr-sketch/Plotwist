@@ -45,8 +45,7 @@ struct PlanView: View {
                 Button("Offline · Retry sync") { Task { await store.refresh() } }
             }
             HStack(alignment: .top, spacing: 16) {
-                Image(systemName: plan.destination.category.art).font(.title).foregroundStyle(Color.canvas)
-                    .frame(width: 60, height: 60).background(Color.twist, in: .rect(cornerRadius: 12))
+                CategoryBadge(category: plan.destination.category)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(plan.destination.category.title + (plan.version == 0 ? "" : " " + plan.destination.name)).font(
                         .headline
