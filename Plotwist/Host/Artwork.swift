@@ -118,10 +118,8 @@ struct CategoryBadge: View {
 
 struct MysteryDoor: View {
     var phase: HostStore.Phase = .idle
-    var idleSway = false
     var angle = 12.0
     var revealed = false
-    @Environment(\.scenePhase) private var scene
     var category: Activity.Kind?
     @Environment(\.accessibilityReduceMotion) private var reduced
 
@@ -149,23 +147,19 @@ struct MysteryDoor: View {
             .mask { Image("door-light-aperture").resizable() }
             Image("door-light-threshold").renderingMode(.template).resizable().foregroundStyle(Color.sill)
             Image("door-frame").resizable()
-            let swaying = idleSway && !reduced && phase == .idle && scene == .active
-            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !swaying)) { tick in
-                let sway = swaying ? 1.0 * sin(tick.date.timeIntervalSinceReferenceDate * .pi / 2) : 0
-                ZStack {
-                    Image("door-leaf").resizable()
-                    Image("door-hinge").resizable()
-                    Image("door-emblem").renderingMode(.template).resizable().foregroundStyle(Color.twist)
-                    Image("door-handle").resizable()
-                        .rotationEffect(
-                            .degrees(turning && !reduced ? -14 : 0),
-                            anchor: UnitPoint(x: 198 / 240, y: 188 / 372))
-                        .animation(reduced ? nil : .easeOut(duration: 0.14), value: turning)
-                }
-                .rotation3DEffect(
-                    .degrees(open ? 85 : angle + sway), axis: (0, 1, 0),
-                    anchor: UnitPoint(x: 16 / 240, y: 0.5), perspective: 0.16)
+            ZStack {
+                Image("door-leaf").resizable()
+                Image("door-hinge").resizable()
+                Image("door-emblem").renderingMode(.template).resizable().foregroundStyle(Color.twist)
+                Image("door-handle").resizable()
+                    .rotationEffect(
+                        .degrees(turning && !reduced ? -14 : 0),
+                        anchor: UnitPoint(x: 198 / 240, y: 188 / 372))
+                    .animation(reduced ? nil : .easeOut(duration: 0.14), value: turning)
             }
+            .rotation3DEffect(
+                .degrees(open ? 85 : angle), axis: (0, 1, 0),
+                anchor: UnitPoint(x: 16 / 240, y: 0.5), perspective: 0.16)
         }
         .aspectRatio(240 / 372, contentMode: .fit)
         .onChange(of: phase, initial: true) { turning = phase == .finding }

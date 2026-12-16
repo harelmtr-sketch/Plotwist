@@ -31,7 +31,7 @@ struct Reveal: View {
                 GeometryReader { space in
                     let width = min(252, space.size.width * 0.7, space.size.height * 0.57)
                     DoorScene(width: width)
-                        .position(x: space.size.width / 2, y: min(space.size.height / 2, width * 0.775 + 27))
+                        .position(x: space.size.width / 2, y: space.size.height / 2)
                 }
                 if store.completedNotice {
                     Button("Adventure added to History. View history") {
@@ -130,11 +130,12 @@ private struct FloorSpill: Shape {
 
 struct DoorLight: View {
     let phase: HostStore.Phase
+    var idle = 0.105
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     private var settings: (intensity: Double, spread: CGFloat) {
         switch phase {
-        case .idle: (0.085, 1.06)
+        case .idle: (idle, 1.06)
         case .finding: (0.14, 1.22)
         case .opening, .pullingCard: (0.20, 1.42)
         }
@@ -176,28 +177,33 @@ private struct DoorScene: View {
     @Environment(HostStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var scene
+    @State private var since = Date()
     private var revealed: Bool { store.phase == .idle && store.journal.candidate != nil }
     var body: some View {
         let k = width / 240
         let sway = store.phase == .idle && !revealed && store.tab == .reveal && !store.quickPanel && !store.preferences && scene == .active && !reduced
         Button { store.search(reducedMotion: reduced) } label: {
-            MysteryDoor(
-                phase: store.phase, idleSway: sway, revealed: revealed && !reduced)
-                .frame(width: width, height: 372 * k)
-                .background {
-                    DoorLight(phase: revealed ? .opening : store.phase)
-                }
-                .overlay {
-                    if store.phase == .pullingCard, let candidate = store.journal.candidate {
-                        RevealCard(kind: candidate.destination.category, width: width)
-                            .transition(reduced ? .opacity : .asymmetric(
-                                insertion: .scale(scale: 0.86).combined(with: .offset(y: 14)).combined(with: .opacity),
-                                removal: .opacity))
+            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !sway)) { tick in
+                let wave = sway ? sin(tick.date.timeIntervalSince(since) * .pi / 2) : 0
+                MysteryDoor(phase: store.phase, angle: 12 + 2.5 * wave, revealed: revealed && !reduced)
+                    .frame(width: width, height: 372 * k)
+                    .background {
+                        DoorLight(phase: revealed ? .opening : store.phase, idle: 0.105 + 0.04 * wave)
                     }
+            }
+            .animation(reduced ? nil : .easeOut(duration: 0.3), value: sway)
+            .onChange(of: sway) { _, on in if on { since = .now } }
+            .overlay {
+                if store.phase == .pullingCard, let candidate = store.journal.candidate {
+                    RevealCard(kind: candidate.destination.category, width: width)
+                        .transition(reduced ? .opacity : .asymmetric(
+                            insertion: .scale(scale: 0.86).combined(with: .offset(y: 14)).combined(with: .opacity),
+                            removal: .opacity))
                 }
-                .animation(reduced ? .linear(duration: 0.12) : .spring(duration: 0.38, bounce: 0),
-                           value: store.phase == .pullingCard)
-                .contentShape(Rectangle())
+            }
+            .animation(reduced ? .linear(duration: 0.12) : .spring(duration: 0.38, bounce: 0),
+                       value: store.phase == .pullingCard)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel("Open mystery door")
         .allowsHitTesting(store.phase == .idle && !revealed && !store.quickPanel)
