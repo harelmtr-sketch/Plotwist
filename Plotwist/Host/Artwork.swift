@@ -100,8 +100,8 @@ struct CategoryBadge: View {
 struct ApertureShade: View {
     var body: some View {
         Rectangle().fill(.ellipticalGradient(
-            colors: [.canvas.opacity(0.18), .canvas.opacity(0.46), .canvas.opacity(0.86)],
-            center: UnitPoint(x: 0.5, y: 0.76), startRadiusFraction: 0, endRadiusFraction: 0.85))
+            colors: [.canvas.opacity(0.39), .canvas.opacity(0.58), .canvas],
+            center: UnitPoint(x: 0.5, y: 0.82), startRadiusFraction: 0, endRadiusFraction: 0.52))
         .allowsHitTesting(false)
     }
 }
@@ -140,6 +140,7 @@ struct MysteryDoor: View {
                     .transition(reduced ? .opacity : .scale(scale: 0.92).combined(with: .opacity))
                 }
                 ApertureShade().opacity(open ? 1 : 0)
+                    .animation(reduced ? nil : .easeOut(duration: 0.16), value: open)
             }
             .mask { Image("door-light-aperture").resizable() }
             .animation(reduced ? nil : .spring(duration: 0.46, bounce: 0.06), value: category)
