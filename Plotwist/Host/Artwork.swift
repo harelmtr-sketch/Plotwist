@@ -2,6 +2,7 @@ import SwiftUI
 
 extension Color {
     static let canvas = Color(white: 16 / 255)
+    static let raised = Color(red: 42 / 255, green: 42 / 255, blue: 45 / 255)
     static let panel = Color(red: 29 / 255, green: 29 / 255, blue: 31 / 255)
     static let twist = Color(red: 1, green: 211 / 255, blue: 61 / 255)
     static let mist = Color(white: 161 / 255)
@@ -16,7 +17,7 @@ private struct PressFeedback: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     func body(content: Content) -> some View {
-        content.opacity(pressed ? 0.72 : 1)
+        content.opacity(pressed ? 0.88 : 1)
             .scaleEffect(pressed && !reduced ? 0.97 : 1)
             .animation(reduced ? nil : .easeOut(duration: 0.1), value: pressed)
     }
@@ -31,7 +32,7 @@ struct LocationButton: ButtonStyle {
 struct GoldButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.headline).foregroundStyle(Color.canvas)
-            .frame(maxWidth: .infinity).padding(.vertical, 16)
+            .frame(maxWidth: .infinity).padding(.vertical, 16).frame(minHeight: 54)
             .background(Color.twist, in: .rect(cornerRadius: 14))
             .modifier(PressFeedback(pressed: configuration.isPressed))
     }
@@ -57,8 +58,8 @@ struct Page<Content: View>: View {
 struct NeutralButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.headline).foregroundStyle(.white)
-            .frame(maxWidth: .infinity).padding(.vertical, 16)
-            .background(Color.panel, in: .rect(cornerRadius: 14))
+            .frame(maxWidth: .infinity).padding(.vertical, 16).frame(minHeight: 54)
+            .background(Color.raised, in: .rect(cornerRadius: 14))
             .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
@@ -93,12 +94,15 @@ struct CategoryBadge: View {
 struct MysteryDoor: View {
     var phase: HostStore.Phase = .idle
     var idleSway = false
+    var angle = 12.0
+    var room = false
+    var revealed = false
     @Environment(\.scenePhase) private var scene
     var category: Activity.Kind?
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     @State private var turning = false
-    private var open: Bool { category != nil || (phase == .opening && !reduced) }
+    private var open: Bool { category != nil || revealed || ((phase == .opening || phase == .popping) && !reduced) }
 
     var body: some View {
         ZStack {
@@ -116,13 +120,15 @@ struct MysteryDoor: View {
                     }
                 }
             }
-            Image("door-light-floor-ajar").resizable().opacity(open ? 0 : 1)
-            Image("door-light-floor-open").resizable().opacity(open ? 1 : 0)
+            if !room {
+                Image("door-light-floor-ajar").resizable().opacity(open ? 0 : 1)
+                Image("door-light-floor-open").resizable().opacity(open ? 1 : 0)
+            }
             Image("door-light-threshold").resizable()
             Image("door-frame").resizable()
             let swaying = idleSway && !reduced && phase == .idle && scene == .active
             TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !swaying)) { tick in
-                let sway = swaying ? 1.6 * sin(tick.date.timeIntervalSinceReferenceDate * .pi / 2) : 0
+                let sway = swaying ? 1.0 * sin(tick.date.timeIntervalSinceReferenceDate * .pi / 2) : 0
                 ZStack {
                     Image("door-leaf").resizable()
                     Image("door-hinge").resizable()
@@ -134,7 +140,7 @@ struct MysteryDoor: View {
                         .animation(reduced ? nil : .easeOut(duration: 0.14), value: turning)
                 }
                 .rotation3DEffect(
-                    .degrees(open ? 84 : 12 + sway), axis: (0, 1, 0),
+                    .degrees(open ? 85 : angle + sway), axis: (0, 1, 0),
                     anchor: UnitPoint(x: 16 / 240, y: 0.5), perspective: 0.16)
             }
         }
@@ -147,16 +153,17 @@ struct MysteryDoor: View {
 
 struct KeyHat: View {
     var drawing: Bool
+    var drawn = false
     var body: some View {
         GeometryReader { box in
             let unit = box.size.width / 240
             ZStack(alignment: .topLeading) {
                 Image("hat-rear-opening").resizable()
-                ForEach(0..<3) { i in
+                ForEach(drawn ? 1..<3 : 0..<3, id: \.self) { i in
                     Image(["key-a", "key-b", "key-c"][i]).resizable()
                         .frame(width: 44 * unit, height: 112 * unit)
                         .rotationEffect(.degrees([-18, 3, 20][i]), anchor: UnitPoint(x: 0.5, y: 80 / 112))
-                        .offset(x: [66, 98, 130][i] * unit, y: ([16, 4, 14][i] - (drawing && i == 1 ? 88 : 0)) * unit)
+                        .offset(x: [66, 98, 130][i] * unit, y: ([16, 4, 14][i] + (drawn ? 30 : 0) - (drawing && i == 1 ? 88 : 0)) * unit)
                 }
                 Image("hat-base-front").resizable()
             }

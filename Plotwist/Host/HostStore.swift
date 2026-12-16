@@ -37,7 +37,7 @@ struct Journal: Codable {
 
 @MainActor @Observable
 final class HostStore {
-    enum Phase { case idle, finding, opening }
+    enum Phase { case idle, finding, opening, popping }
     enum Tab: String, CaseIterable { case history = "History", reveal = "Reveal", quests = "Quests" }
 
     private let defaults: UserDefaults
@@ -63,6 +63,7 @@ final class HostStore {
     var needsLocation = false
     var questSheet = false
     var preferences = false
+    var quickPanel = false
     var sharing = false
     var completedNotice = false
 
@@ -111,8 +112,12 @@ final class HostStore {
                 guard let candidate = filters.pick(results, excluding: excluded) else { throw HostFailure.exhausted }
                 journal.shown.insert(candidate.destination.place.id)
                 journal.candidate = candidate
-                phase = .opening
-                try await Task.sleep(for: .milliseconds(reducedMotion ? 100 : 750))
+                if !reducedMotion {
+                    phase = .opening
+                    try await Task.sleep(for: .milliseconds(760))
+                    phase = .popping
+                    try await Task.sleep(for: .milliseconds(440))
+                }
             } catch {
                 guard generation == requestID else { return }
                 needsLocation = (error as? HostFailure) == .location

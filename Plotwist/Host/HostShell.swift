@@ -6,24 +6,30 @@ struct HostShell: View {
     @Environment(\.scenePhase) private var scene
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                Color.canvas.ignoresSafeArea()
-                ForEach(HostStore.Tab.allCases, id: \.self) { tab in
-                    NavigationStack {
-                        switch tab {
-                        case .history: Journey()
-                        case .reveal: Reveal()
-                        case .quests: QuestView(embedded: false)
+        GeometryReader { box in
+            VStack(spacing: 0) {
+                ZStack {
+                    Color.canvas.ignoresSafeArea()
+                    ForEach(HostStore.Tab.allCases, id: \.self) { tab in
+                        NavigationStack {
+                            switch tab {
+                            case .history: Journey()
+                            case .reveal: Reveal()
+                            case .quests: QuestView(embedded: false)
+                            }
                         }
+                        .opacity(store.tab == tab ? 1 : 0)
+                        .allowsHitTesting(store.tab == tab)
+                        .accessibilityHidden(store.tab != tab)
                     }
-                    .opacity(store.tab == tab ? 1 : 0)
-                    .allowsHitTesting(store.tab == tab)
-                    .accessibilityHidden(store.tab != tab)
                 }
+                HostTabs(selection: $store.tab)
+                    .opacity(store.quickPanel ? 0.5 : 1)
+                    .overlay { if store.quickPanel { Color.clear.contentShape(Rectangle()).onTapGesture { store.quickPanel = false } } }
+                    .padding(.bottom, -max(0, box.safeAreaInsets.bottom - 21))
             }
-            HostTabs(selection: $store.tab)
         }.background(Color.canvas.ignoresSafeArea())
+            .overlay(alignment: .bottom) { CandidatePresentation() }
             .sheet(isPresented: $store.preferences) { FilterSheet(filters: store.journal.filters) }
             .sheet(isPresented: $store.questSheet) {
                 NavigationStack { QuestView(embedded: true, expand: { questSize = .large }) }
@@ -48,7 +54,7 @@ struct HostShell: View {
                 }
             }
             .onChange(of: store.tab) {
-                store.stopSearch(); store.error = nil; store.needsLocation = false
+                store.quickPanel = false; store.stopSearch(); store.error = nil; store.needsLocation = false
             }
             .environment(store)
             .tint(.twist)
@@ -59,15 +65,20 @@ struct HostShell: View {
 private struct HostTabs: View {
     @Binding var selection: HostStore.Tab
     private let glass = true
+    @Namespace private var capsule
     @Environment(HostStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var taps: [HostStore.Tab: Int] = [:]
 
     @ViewBuilder var body: some View {
         if glass {
-            tabs.padding(5).background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().stroke(.white.opacity(0.14)))
-                .padding(.horizontal, 20).padding(.vertical, 4)
+            tabs.padding(4)
+                .background(.ultraThinMaterial, in: Capsule())
+                .background(Color.panel.opacity(0.52), in: Capsule())
+                .overlay(Capsule().fill(.linearGradient(colors: [.white.opacity(0.11), .white.opacity(0.02), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom)).allowsHitTesting(false))
+                .overlay(Capsule().stroke(.linearGradient(colors: [.white.opacity(0.4), .white.opacity(0.12)], startPoint: .top, endPoint: .bottom), lineWidth: 0.7))
+                .shadow(color: .black.opacity(0.5), radius: 15, y: 10)
+                .padding(.horizontal, 20)
         } else {
             tabs.padding(.top, 4).overlay(alignment: .top) { Divider() }
         }
@@ -89,9 +100,14 @@ private struct HostTabs: View {
                         Text(tab.rawValue).font(.caption.weight(.semibold))
                     }
                     .frame(maxWidth: .infinity, minHeight: 54)
-                    .foregroundStyle(selection == tab ? Color.twist : .mist)
-                    .background(glass && selection == tab ? Color.white.opacity(0.07) : .clear, in: Capsule())
-                    .animation(reduced ? nil : .easeInOut(duration: 0.16), value: selection)
+                    .foregroundStyle(selection == tab ? Color.twist : .white)
+                    .background {
+                        if glass && selection == tab {
+                            Capsule().fill(.linearGradient(colors: [.white.opacity(0.19), .white.opacity(0.08)], startPoint: .top, endPoint: .bottom))
+                                .overlay(Capsule().stroke(.white.opacity(0.18), lineWidth: 0.5))
+                                .matchedGeometryEffect(id: "selected", in: capsule)
+                        }
+                    }
                     .contentShape(Rectangle())
                 }
                 .sensoryFeedback(.impact(weight: .light), trigger: taps[tab, default: 0]) { _, _ in
@@ -100,7 +116,7 @@ private struct HostTabs: View {
                 .accessibilityLabel(tab.rawValue)
                 .accessibilityAddTraits(selection == tab ? .isSelected : [])
             }
-        }
+        }.animation(reduced ? nil : .easeInOut(duration: 0.18), value: selection)
     }
 }
 
