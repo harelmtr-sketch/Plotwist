@@ -26,14 +26,14 @@ xcrun simctl launch --terminate-running-process "$D" com.plotwist.app -LocalInvi
 - No migration applied remotely, no web deployment, no device signing or TestFlight run. Provision staging, review the schema/grants and retention, then test Supabase anonymous sessions and the HTTPS service from separate real browsers. The local mode has a single test host. It cannot prove production authentication, guest delivery or external network reachability.
 - No verified physical iPhone, iOS 17, Android, VoiceOver, largest text size or cross-device account recovery. History is a device cache of acknowledged completions. Only the active outing is polled. Standalone keys stay local. There is no analytics export or automatic data purge.
 - Original names may be Hebrew. Pool-name heuristics can miss real halls, especially outside supported scripts. Other categories depend on provider classifications. Tokyo grouping covers recognized ward suffixes. Travel is a radius heuristic. Prices, hours and bookings are unknown.
-- Plain tabs are the default. The compact tag is drawn in SwiftUI. Product review should cover final artwork, link retention and privacy copy.
+- The initial build used plain tabs. The compact tag is drawn in SwiftUI. Product review should cover final artwork, link retention and privacy copy.
 
 ## Draft 5 follow-up
 
-The final iOS 18.6 run passed 34 Swift tests, with one opt-in provider probe skipped. New checks load all eight illustrations at 240 × 372 points and reject invalid sharing origins.
+The first follow-up iOS 18.6 run passed 34 Swift tests, with one opt-in provider probe skipped. New checks load all eight illustrations at 240 × 372 points and reject invalid sharing origins.
 
 - Compared all eight transparent PNGs with the originals using cmp. Each was identical. For the category captures, the Simulator used real searches with temporary activity exclusions in the local journal and a simulated position near Coney Island for beach. Restored Midtown, all categories and Reduce Motion off after checking. The category files in the review folder show the same door composition. The plan badge uses the same image cropped to its bottom square.
-- Played back both Simulator recordings as frame sequences. Normal motion turns the handle over 140 ms and swings the leaf from 12° to 84° over 720 ms while the opening widens. A 400 ms key lift precedes the 250 ms tag turn. These are configured durations. Reduce Motion holds the door still for a 100 ms cut and shows the readable tag immediately. No idle loops.
+- Played back both Simulator recordings as frame sequences. Normal motion turns the handle over 140 ms and swings the leaf from 12° to 84° over 720 ms while the opening widens. A 400 ms key lift precedes the 250 ms tag turn. These are configured durations. Reduce Motion holds the door still for a 100 ms cut and shows the readable tag immediately. That build had no idle loops.
 - Verified Proposed with a local reply on r14 and r15. Cancelled this test outing. The guest captures use a 393 × 852 browser, a loopback proxy and a local service with isolated PGlite storage. Delayed requests exposed pending and loading. Stopping the proxy during submission produced the offline state. Retrying preserved the selection and name and returned HTTP 200. The service rejected request 31 with HTTP 429. The browser showed a disabled send button and re-enabled it after a minute. Compared g03, g07, g08 and g09 with the December 16 references. Plan data, browser typography, system chrome and privacy text differ.
 - Three Node tests passed with npm test in web, including public-origin validation. A local service restart returned HTTP 200 for the invitation. See [staging preparation](../web/README.md) for required server credentials, app settings and approval boundaries.
 
@@ -60,3 +60,13 @@ xcrun assetutil --info "$app/Assets.car" | grep '"Name" : "category-'
 Both Simulator builds and the Release archive succeeded. The archive contains an arm64 executable, dSYM, icon and all eight category renditions. The bundle is com.plotwist.app version 0.2.0 (4), minimum iOS 17.0. The origin and project URL are empty, so public sharing is disabled. Neither -LocalInvites nor the loopback invitation URL is present. The binary includes unrelated SDK strings for Supabase Auth (localhost port 9999), Sentry (localhost port 8969) and a bare loopback address.
 
 The app is unsigned as expected. There is no embedded provisioning profile, target entitlements file or configured team. No signed entitlements could be inspected. Before TestFlight, confirm the Apple team and App Store Connect app, verify build 4 is unused for 0.2.0 or increment it, configure the approved staging service, create a signed distribution build with the team’s certificate, private key and profile, and validate its signature and entitlements. No upload or remote validation was performed.
+
+## Phone feedback trial
+
+The previous archive and screenshots describe the earlier revision. This trial used the iOS 18.6 Simulator only, with the same Debug test command above and npm test in web. Swift passed 36 tests with the opt-in network probe skipped. All four Node tests passed.
+
+- Tested the capsule across all three tabs. Selected a 15-minute walk and a party of four in the compact panel, checked the secondary activities list, revealed a result and dismissed it. The candidate cleared and the shown place stayed excluded.
+- Restricted activities temporarily with Simulator journal overrides to exercise the three new searches. MapKit returned The Morgan Library & Museum, Kumble Theater at Long Island University and Mid Manhattan Public Library. Verified the symbols in Reveal. Restored all activities.
+- Shared the library plan locally, changed the count from four to three and confirmed with zero guest replies. The service returned three people at revision 1. Cancelled the local test outing.
+- Sampled a horizontal line through the illuminated gap at 4 Hz. Its idle width varied from 17 to 26 pixels over a four-second cycle and stayed at 22 pixels with Reduce Motion enabled. Restored Reduce Motion off. Physical haptic strength requires device review.
+- Local screenshots and clips are under .audit/phone-feedback. The capsule uses the existing material. New visual frames and venue photography remain pending.

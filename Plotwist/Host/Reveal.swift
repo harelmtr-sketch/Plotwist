@@ -6,20 +6,17 @@ struct Reveal: View {
     @State private var change = false
 
     private var page: some View {
-        Page {
-            if store.journal.plan == nil || store.phase != .idle || store.journal.candidate != nil { heading }
-            content
-        }
+        Page { content }
+            .sensoryFeedback(.impact(weight: .light), trigger: store.preferences) { _, showing in
+                showing && store.journal.filters.haptics
+            }
     }
 
-    private var heading: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-            Spacer()
-            Button("Preferences", systemImage: "slider.horizontal.3") { store.preferences = true }
-                .labelStyle(.iconOnly).font(.title2).frame(width: 44, height: 44)
-                .disabled(store.phase != .idle)
-        }
+    private var preferencesButton: some View {
+        Button("Preferences", systemImage: "slider.horizontal.3") { store.preferences = true }
+            .labelStyle(.iconOnly).font(.title2).frame(width: 44, height: 44)
+            .buttonStyle(LocationButton())
+            .disabled(store.phase != .idle)
     }
 
     @ViewBuilder private var content: some View {
@@ -39,15 +36,9 @@ struct Reveal: View {
     var body: some View {
         page.sensoryFeedback(trigger: store.phase) { before, after -> SensoryFeedback? in
             guard store.journal.filters.haptics else { return nil }
-            if after == .finding { return .impact }
+            if after == .finding { return .impact(weight: .light) }
             return before == .opening && after == .idle ? .success : nil
         }
-    }
-
-    private var title: String {
-        guard store.phase == .idle else { return "What’s the plan?" }
-        if let candidate = store.journal.candidate { return candidate.destination.category.title }
-        return "What’s the plan?"
     }
 
     private var actionTitle: String {
@@ -63,19 +54,24 @@ struct Reveal: View {
         let filters = store.journal.filters
         let mode = filters.transport == .any ? "drive" : filters.transport.rawValue.lowercased()
         return Group {
-            Button {
-                store.preferences = true
-            } label: {
-                HStack {
-                    Text("\(filters.area?.name ?? "Nearby") · \(filters.minutes) min \(mode)")
-                    Image(systemName: "chevron.right").font(.caption.bold())
-                }.foregroundStyle(Color.mist).frame(minHeight: 44)
-            }.disabled(store.phase != .idle)
+            HStack(spacing: 8) {
+                Button {
+                    store.preferences = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Text("\(filters.area?.name ?? "Nearby") · \(filters.minutes) min \(mode)")
+                            .lineLimit(2).multilineTextAlignment(.leading)
+                        Image(systemName: "chevron.right").font(.caption.bold())
+                    }.foregroundStyle(Color.mist).frame(minHeight: 44)
+                }.buttonStyle(LocationButton()).disabled(store.phase != .idle)
+                Spacer(minLength: 0)
+                preferencesButton
+            }
             Spacer(minLength: 4)
             Button {
                 store.search(reducedMotion: reduced)
             } label: {
-                MysteryDoor(phase: store.phase).frame(maxWidth: 228)
+                MysteryDoor(phase: store.phase, idleSway: store.tab == .reveal && !store.preferences).frame(maxWidth: 228)
                     .frame(maxWidth: .infinity).contentShape(Rectangle())
             }
             .buttonStyle(.plain).accessibilityLabel("Open mystery door")
@@ -110,6 +106,13 @@ struct Reveal: View {
 
     private func review(_ candidate: Candidate) -> some View {
         Group {
+            HStack(spacing: 8) {
+                Text(candidate.destination.category.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                preferencesButton
+                Button("Dismiss", systemImage: "xmark.circle") { store.dismissCandidate() }
+                    .labelStyle(.iconOnly).font(.title2).frame(width: 44, height: 44)
+            }
             CategoryArt(kind: candidate.destination.category)
             Venue(destination: candidate.destination, distance: candidate.distance)
             Spacer(minLength: 8)
@@ -126,7 +129,7 @@ struct Reveal: View {
                 .buttonStyle(NeutralButton())
             if store.journal.plan != nil {
                 Button("Keep current plan") {
-                    store.journal.candidate = nil; store.error = nil
+                    store.dismissCandidate()
                 }
                 .frame(maxWidth: .infinity, minHeight: 44)
             }

@@ -11,12 +11,29 @@ extension Color {
     static let negative = Color(red: 224 / 255, green: 122 / 255, blue: 111 / 255)
 }
 
+private struct PressFeedback: ViewModifier {
+    let pressed: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    func body(content: Content) -> some View {
+        content.opacity(pressed ? 0.72 : 1)
+            .scaleEffect(pressed && !reduced ? 0.97 : 1)
+            .animation(reduced ? nil : .easeOut(duration: 0.1), value: pressed)
+    }
+}
+
+struct LocationButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.modifier(PressFeedback(pressed: configuration.isPressed))
+    }
+}
+
 struct GoldButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.headline).foregroundStyle(Color.canvas)
             .frame(maxWidth: .infinity).padding(.vertical, 16)
             .background(Color.twist, in: .rect(cornerRadius: 14))
-            .opacity(configuration.isPressed ? 0.75 : 1)
+            .modifier(PressFeedback(pressed: configuration.isPressed))
     }
 }
 
@@ -75,6 +92,8 @@ struct CategoryBadge: View {
 
 struct MysteryDoor: View {
     var phase: HostStore.Phase = .idle
+    var idleSway = false
+    @Environment(\.scenePhase) private var scene
     var category: Activity.Kind?
     @Environment(\.accessibilityReduceMotion) private var reduced
 
@@ -101,19 +120,23 @@ struct MysteryDoor: View {
             Image("door-light-floor-open").resizable().opacity(open ? 1 : 0)
             Image("door-light-threshold").resizable()
             Image("door-frame").resizable()
-            ZStack {
-                Image("door-leaf").resizable()
-                Image("door-hinge").resizable()
-                Image("door-emblem").resizable()
-                Image("door-handle").resizable()
-                    .rotationEffect(
-                        .degrees(turning && !reduced ? -14 : 0),
-                        anchor: UnitPoint(x: 198 / 240, y: 188 / 372))
-                    .animation(reduced ? nil : .easeOut(duration: 0.14), value: turning)
+            let swaying = idleSway && !reduced && phase == .idle && scene == .active
+            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !swaying)) { tick in
+                let sway = swaying ? 1.6 * sin(tick.date.timeIntervalSinceReferenceDate * .pi / 2) : 0
+                ZStack {
+                    Image("door-leaf").resizable()
+                    Image("door-hinge").resizable()
+                    Image("door-emblem").resizable()
+                    Image("door-handle").resizable()
+                        .rotationEffect(
+                            .degrees(turning && !reduced ? -14 : 0),
+                            anchor: UnitPoint(x: 198 / 240, y: 188 / 372))
+                        .animation(reduced ? nil : .easeOut(duration: 0.14), value: turning)
+                }
+                .rotation3DEffect(
+                    .degrees(open ? 84 : 12 + sway), axis: (0, 1, 0),
+                    anchor: UnitPoint(x: 16 / 240, y: 0.5), perspective: 0.16)
             }
-            .rotation3DEffect(
-                .degrees(open ? 84 : 12), axis: (0, 1, 0),
-                anchor: UnitPoint(x: 16 / 240, y: 0.5), perspective: 0.16)
         }
         .aspectRatio(240 / 372, contentMode: .fit)
         .onChange(of: phase, initial: true) { turning = phase == .finding }

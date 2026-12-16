@@ -58,7 +58,10 @@ struct HostShell: View {
 
 private struct HostTabs: View {
     @Binding var selection: HostStore.Tab
-    private let glass = false
+    private let glass = true
+    @Environment(HostStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var taps: [HostStore.Tab: Int] = [:]
 
     @ViewBuilder var body: some View {
         if glass {
@@ -73,6 +76,7 @@ private struct HostTabs: View {
         HStack(spacing: 0) {
             ForEach(HostStore.Tab.allCases, id: \.self) { tab in
                 Button {
+                    taps[tab, default: 0] += 1
                     selection = tab
                 } label: {
                     VStack(spacing: 4) {
@@ -81,12 +85,17 @@ private struct HostTabs: View {
                                 ? "clock.arrow.circlepath" : tab == .reveal ? "door.left.hand.closed" : "key.horizontal"
                         )
                         .font(.title2)
+                        .symbolEffect(.bounce, value: reduced ? 0 : taps[tab, default: 0])
                         Text(tab.rawValue).font(.caption.weight(.semibold))
                     }
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .foregroundStyle(selection == tab ? Color.twist : .mist)
                     .background(glass && selection == tab ? Color.white.opacity(0.07) : .clear, in: Capsule())
+                    .animation(reduced ? nil : .easeInOut(duration: 0.16), value: selection)
                     .contentShape(Rectangle())
+                }
+                .sensoryFeedback(.impact(weight: .light), trigger: taps[tab, default: 0]) { _, _ in
+                    store.journal.filters.haptics
                 }
                 .accessibilityLabel(tab.rawValue)
                 .accessibilityAddTraits(selection == tab ? .isSelected : [])
