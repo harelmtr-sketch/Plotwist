@@ -10,20 +10,7 @@ struct Journey: View {
                 Image("history-door-closed").resizable().frame(width: 56, height: 80).frame(maxWidth: .infinity)
                 Text("Your adventures will appear here.").foregroundStyle(Color.mist).frame(maxWidth: .infinity)
                 Spacer()
-                Button("Reveal a plan") { store.tab = .reveal }.buttonStyle(GoldButton())
             } else {
-                if store.journal.plan == nil {
-                    Button {
-                        store.tab = .reveal
-                    } label: {
-                        HStack(spacing: 16) {
-                            Image("history-door-closed").renderingMode(.template)
-                            Text("Reveal a plan").font(.headline)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                        }.frame(minHeight: 64)
-                    }
-                }
                 LazyVStack(spacing: 0) {
                     ForEach(store.journal.history) { plan in
                         NavigationLink {
