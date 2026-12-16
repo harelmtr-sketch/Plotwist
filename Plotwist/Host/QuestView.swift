@@ -67,7 +67,7 @@ struct QuestView: View {
                 VStack(spacing: 16) {
                     if let quest = store.journal.active {
                         VStack(spacing: 8) {
-                            note(quest)
+                            note(quest, category: store.journal.plan?.destination.category)
                             HStack {
                                 Button("Abandon quest", role: .destructive) { abandoning = true }
                                     .confirmationDialog("Abandon this quest?", isPresented: $abandoning) {
@@ -84,7 +84,7 @@ struct QuestView: View {
                         }
                     }
                     ForEach(store.journal.keys) { item in
-                        note(item.quest, venue: item.venue, date: item.date)
+                        note(item.quest, category: item.category, venue: item.venue, date: item.date)
                     }
                 }
                 .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 18)
@@ -135,10 +135,12 @@ struct QuestView: View {
         }
     }
 
-    private func note(_ quest: Quest, venue: String? = nil, date: Date? = nil) -> some View {
+    private func note(_ quest: Quest, category: Activity.Kind?, venue: String? = nil, date: Date? = nil) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Image(systemName: "key.horizontal").font(.title2)
+                Image(systemName: "key.horizontal").font(.headline)
+                    .foregroundStyle(category?.artColor ?? .paper)
+                    .padding(6).background(Color.canvas, in: Circle())
                 Spacer()
                 if quest.completed { Label("Completed", systemImage: "checkmark").font(.caption) }
             }

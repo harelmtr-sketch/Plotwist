@@ -1,31 +1,5 @@
 import SwiftUI
 
-/// The supplied 240 × 372 image has an inset 208 × 338 yellow opening.
-struct CategoryPanel: View {
-    let kind: Activity.Kind
-
-    var body: some View {
-        GeometryReader { box in
-            // The bowling frame uses y=186...326. Leave more headroom for taller silhouettes.
-            let top: CGFloat = [.bowling, .cinema, .food].contains(kind) ? 186 : 118
-            let bottom: CGFloat = kind == .pool ? 346 : 326
-            let scale = box.size.height / (bottom - top)
-            ZStack {
-                Color.twist
-                if let image = kind.illustration {
-                    Image(uiImage: image).resizable()
-                        .frame(width: 240 * scale, height: 372 * scale)
-                        .position(x: box.size.width / 2, y: (186 - top) * scale)
-                } else {
-                    Image(systemName: kind.art).resizable().scaledToFit()
-                        .foregroundStyle(Color.canvas).padding(26)
-                }
-                ApertureShade()
-            }.clipped()
-        }.accessibilityHidden(true)
-    }
-}
-
 struct CandidatePresentation: View {
     @Environment(HostStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -81,7 +55,8 @@ struct CandidatePresentation: View {
         let distance = Measurement(value: candidate.distance, unit: UnitLength.meters)
             .formatted(.measurement(width: .abbreviated, usage: .road))
         return VStack(alignment: .leading, spacing: 0) {
-            CategoryPanel(kind: place.category)
+            CategoryGlyph(kind: place.category).padding(8)
+                .background(Color.canvas)
                 .frame(height: 168).clipShape(.rect(cornerRadius: 16))
                 .overlay(alignment: .topTrailing) {
                     Button { store.dismissCandidate() } label: {

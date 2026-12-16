@@ -37,6 +37,7 @@ struct Souvenir: Codable, Identifiable {
     var id: UUID { quest.id }
     let quest: Quest
     let venue: String?
+    var category: Activity.Kind? = nil
     let date: Date
 }
 

@@ -77,22 +77,41 @@ extension Activity.Kind {
     var illustration: UIImage? { UIImage(named: illustrationName) }
 }
 
+/// The original silhouettes are dark on a bright panel. Use their inverse
+/// luminance as an alpha mask so the cutouts show the surface behind them.
+struct CategoryGlyph: View {
+    let kind: Activity.Kind
+
+    var body: some View {
+        GeometryReader { box in
+            if let image = kind.illustration {
+                // Bounds in the common 240 × 372 artboard, excluding the empty header.
+                let top: CGFloat = [.bowling, .cinema, .food].contains(kind) ? 186 : 118
+                let bottom: CGFloat = kind == .pool ? 346 : 326
+                let scale = min(box.size.width / 208, box.size.height / (bottom - top))
+                kind.artColor.mask {
+                    Image(uiImage: image).resizable()
+                        .colorInvert().contrast(3).luminanceToAlpha()
+                        .frame(width: 240 * scale, height: 372 * scale)
+                        .position(x: box.size.width / 2, y: box.size.height / 2 + (186 - (top + bottom) / 2) * scale)
+                }
+            } else {
+                Image(systemName: kind.art).resizable().scaledToFit()
+                    .foregroundStyle(kind.artColor)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 struct CategoryBadge: View {
     let category: Activity.Kind
 
     var body: some View {
-        ZStack {
-            Color.twist
-            if let image = category.illustration {
-                Image(uiImage: image).resizable().scaledToFill()
-                    .frame(width: 60, height: 60, alignment: .bottom)
-            } else {
-                Image(systemName: category.art).font(.title).foregroundStyle(Color.canvas)
-            }
-        }
-        .frame(width: 60, height: 60)
-        .clipShape(.rect(cornerRadius: 12))
-        .accessibilityHidden(true)
+        CategoryGlyph(kind: category).padding(4)
+            .frame(width: 60, height: 60)
+            .background(Color.canvas, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -187,14 +206,15 @@ struct KeyHat: View {
                 }
                 Image("hat-rear-opening").resizable()
                 ForEach(0..<3, id: \.self) { i in
-                    Image(["key-a", "key-b", "key-c"][i]).resizable()
+                    Image(["key-a", "key-b", "key-c"][i]).renderingMode(.template).resizable()
+                        .foregroundStyle([Activity.Kind.bowling, .pool, .cinema][i].artColor)
                         .frame(width: 44 * unit, height: 112 * unit)
                         .scaleEffect(pulling && i == 0 ? 1.6 : 1, anchor: .bottom)
                         .rotationEffect(.degrees(pulling && i == 0 ? -11 : [-18, 3, 20][i]), anchor: UnitPoint(x: 0.5, y: 80 / 112))
                         .offset(x: [66, 98, 130][i] * unit, y: [16, 4, 14][i] * unit)
                         .offset(y: pulling && i == 0 ? -10 * unit : 0)
                 }
-                Image("hat-base-front").resizable()
+                Image("hat-base-front").resizable().saturation(0)
                 if pulling {
                     ForEach(0..<2, id: \.self) { i in
                         Capsule().fill(Color.twist.opacity(0.52))

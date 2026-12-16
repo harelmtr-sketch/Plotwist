@@ -20,7 +20,7 @@ struct Journal: Codable {
     mutating func receive(_ updated: Outing) {
         if let quest = updated.quest, quest.completed, !keys.contains(where: { $0.id == quest.id }) {
             keys.insert(
-                Souvenir(quest: quest, venue: updated.destination.name, date: updated.completedAt ?? .now), at: 0)
+                Souvenir(quest: quest, venue: updated.destination.name, category: updated.destination.category, date: updated.completedAt ?? .now), at: 0)
         }
         if updated.status.terminal {
             if updated.status == .completed, !history.contains(where: { $0.id == updated.id }) {

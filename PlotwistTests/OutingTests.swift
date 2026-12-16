@@ -290,6 +290,7 @@ extension OutingTests {
         done.completed = true
         store.journal.receive(try #require(pinned.applying(.quest(done))))
         #expect(store.journal.keys.map(\.id) == [quest.id])
+        #expect(HostStore(defaults: defaults).journal.keys.first?.category == .nature)
         #expect(store.journal.canDrawQuest)
         store.journal.receive(try #require(locked.applying(.reschedule(.now))))
         #expect(!store.journal.canDrawQuest)

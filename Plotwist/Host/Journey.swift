@@ -17,14 +17,21 @@ struct Journey: View {
                             Adventure(plan: plan)
                         } label: {
                             HStack(spacing: 16) {
-                                Image("history-door-open").frame(width: 28)
+                                Image("history-door-open")
+                                    .saturation(0)
+                                    .overlay {
+                                        plan.destination.category.artColor.mask {
+                                            Image("history-door-open").contrast(3).luminanceToAlpha()
+                                        }
+                                    }
+                                    .frame(width: 28)
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(plan.destination.category.title + " " + plan.destination.name).font(.headline)
                                     if let date = plan.completedAt {
                                         Text(date, style: .date).font(.subheadline).foregroundStyle(Color.mist)
                                     }
                                     if plan.quest?.completed == true {
-                                        Label("Quest completed", systemImage: "key.horizontal").font(.caption)
+                                        Label("Quest completed", systemImage: "key.horizontal").font(.caption).foregroundStyle(Color.mist)
                                     }
                                 }
                                 Spacer()
