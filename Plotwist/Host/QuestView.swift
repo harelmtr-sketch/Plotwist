@@ -60,19 +60,17 @@ struct QuestView: View {
                     embedded ? .title2.bold() : .largeTitle.bold())
                 Spacer()
                 if !embedded, let active = store.journal.active {
-                    ShareLink(item: active.text).labelStyle(.iconOnly)
+                    ShareLink(item: active.text).labelStyle(.iconOnly).foregroundStyle(.white)
                 }
             }.padding(.top, embedded ? 16 : 0)
-            if !embedded && store.journal.plan == nil && store.journal.active == nil && (candidate == nil || drawing) {
-                Text("Add a little twist to your hangout.").foregroundStyle(Color.mist)
-            }
-            if let plan = store.journal.plan, store.journal.standalone == nil {
+            if embedded, let plan = store.journal.plan, store.journal.standalone == nil {
                 Text("For \(plan.destination.name)").foregroundStyle(Color.mist)
             }
             if let error = store.error { Text(error) }
-            if (candidate == nil || drawing) && store.journal.active == nil { Spacer() }
+            if embedded && (candidate == nil || drawing) && store.journal.active == nil { Spacer() }
             if let active = store.journal.active {
-                tag(active)
+                if embedded { tag(active) }
+                else { QuestRoom(active: active, lifting: false, draw: draw) }
                 Spacer()
                 activeActions(active)
             } else if let candidate, !drawing {
@@ -92,12 +90,17 @@ struct QuestView: View {
                     }
                 }.buttonStyle(GoldButton())
             } else {
-                Button {
-                    draw()
-                } label: {
-                    KeyHat(drawing: phase == .lifting && !reduced).frame(maxWidth: embedded ? 160 : 264).frame(
-                        maxWidth: .infinity)
-                }.buttonStyle(.plain).accessibilityLabel("Draw from the hat")
+                if embedded {
+                    Button(action: draw) {
+                        KeyHat(drawing: phase == .lifting && !reduced).frame(maxWidth: 160).frame(maxWidth: .infinity)
+                    }.buttonStyle(.plain).accessibilityLabel("Draw from the hat")
+                } else {
+                    QuestRoom(active: nil, lifting: phase == .lifting && !reduced, draw: draw)
+                    if let plan = store.journal.plan {
+                        Label { Text("For your \(plan.destination.category.displayName.lowercased()) outing") } icon: { Image(systemName: "key.horizontal").foregroundStyle(Color.twist) }
+                            .font(.subheadline).frame(maxWidth: .infinity)
+                    }
+                }
                 Spacer()
                 Button("Draw a quest") { draw() }.buttonStyle(GoldButton()).disabled(drawing)
             }
@@ -106,13 +109,6 @@ struct QuestView: View {
                     candidate = nil
                     if embedded { dismiss() }
                 }.foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
-            }
-            if !embedded && !store.journal.keys.isEmpty && (candidate == nil || drawing) && store.journal.active == nil {
-                NavigationLink {
-                    CollectionView(keys: store.journal.keys)
-                } label: {
-                    Label("Collected keys", systemImage: "key.fill").frame(maxWidth: .infinity, minHeight: 44)
-                }
             }
         }
         .disabled(store.saving || phase != .ready)
@@ -165,8 +161,9 @@ struct QuestView: View {
 
     @ViewBuilder private func activeActions(_ quest: Quest) -> some View {
         if !embedded && store.journal.standalone == nil {
-            Button("View outing") { store.tab = .reveal }.frame(maxWidth: .infinity, minHeight: 44)
-            Spacer()
+            Button { store.tab = .reveal } label: {
+                HStack(spacing: 8) { Text("View outing"); Image(systemName: "chevron.right").font(.caption) }
+            }.frame(maxWidth: .infinity, minHeight: 44)
         }
         Button("Abandon quest") { abandoning = true }.foregroundStyle(Color.negative)
             .frame(maxWidth: .infinity, minHeight: 44)
@@ -192,7 +189,7 @@ struct QuestView: View {
     }
 }
 
-private struct CollectionView: View {
+struct CollectionView: View {
     let keys: [Souvenir]
     var body: some View {
         List(keys) { item in
