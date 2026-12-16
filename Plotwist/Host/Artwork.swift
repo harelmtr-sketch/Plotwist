@@ -31,7 +31,7 @@ struct GoldButton: ButtonStyle {
         let pressed = configuration.isPressed
         let motion: Animation = pressed ? .easeOut(duration: 0.14) : .spring(duration: 0.26, bounce: 0.18)
         return configuration.label
-            .font(.subheadline.weight(.medium))
+            .font(.headline.weight(.semibold))
             .foregroundStyle(Color.canvas)
             .frame(maxWidth: .infinity).padding(.vertical, compact ? 13 : 16).frame(minHeight: compact ? 48 : 54)
             .background(Color.twist, in: Capsule())
