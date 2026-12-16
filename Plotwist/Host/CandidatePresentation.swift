@@ -3,13 +3,12 @@ import SwiftUI
 /// The supplied 240 × 372 image has an inset 208 × 338 yellow opening.
 struct CategoryPanel: View {
     let kind: Activity.Kind
-    let cropped: Bool
 
     var body: some View {
         GeometryReader { box in
             // The bowling frame uses y=186...326. Leave more headroom for taller silhouettes.
-            let top: CGFloat = cropped ? ([.bowling, .cinema, .food].contains(kind) ? 186 : 118) : 12
-            let bottom: CGFloat = cropped ? (kind == .pool ? 346 : 326) : 350
+            let top: CGFloat = [.bowling, .cinema, .food].contains(kind) ? 186 : 118
+            let bottom: CGFloat = kind == .pool ? 346 : 326
             let scale = box.size.height / (bottom - top)
             ZStack {
                 Color.twist
@@ -21,6 +20,7 @@ struct CategoryPanel: View {
                     Image(systemName: kind.art).resizable().scaledToFit()
                         .foregroundStyle(Color.canvas).padding(26)
                 }
+                ApertureShade()
             }.clipped()
         }.accessibilityHidden(true)
     }
@@ -68,12 +68,12 @@ struct CandidatePresentation: View {
                             })
                     .frame(maxHeight: .infinity, alignment: .bottom)
                 }
-                .transition(reduced ? .opacity : .move(edge: .bottom))
+                .transition(reduced ? .opacity : .offset(y: 44).combined(with: .opacity))
                 .accessibilityAddTraits(.isModal)
                 .accessibilityAction(.escape) { store.dismissCandidate() }
             }
         }
-        .animation(reduced ? .linear(duration: 0.1) : .easeInOut(duration: visible ? 0.28 : 0.18), value: visible)
+        .animation(reduced ? .linear(duration: 0.1) : .spring(duration: visible ? 0.48 : 0.22, bounce: 0.04), value: visible)
     }
 
     private func details(_ candidate: Candidate) -> some View {
@@ -81,7 +81,7 @@ struct CandidatePresentation: View {
         let distance = Measurement(value: candidate.distance, unit: UnitLength.meters)
             .formatted(.measurement(width: .abbreviated, usage: .road))
         return VStack(alignment: .leading, spacing: 0) {
-            CategoryPanel(kind: place.category, cropped: true)
+            CategoryPanel(kind: place.category)
                 .frame(height: 168).clipShape(.rect(cornerRadius: 16))
                 .overlay(alignment: .topTrailing) {
                     Button { store.dismissCandidate() } label: {

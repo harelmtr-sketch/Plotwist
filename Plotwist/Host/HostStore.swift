@@ -121,9 +121,9 @@ final class HostStore {
                 journal.candidate = candidate
                 if !reducedMotion {
                     phase = .opening
-                    try await Task.sleep(for: .milliseconds(760))
+                    try await Task.sleep(for: .milliseconds(560))
                     phase = .popping
-                    try await Task.sleep(for: .milliseconds(440))
+                    try await Task.sleep(for: .milliseconds(320))
                 }
             } catch {
                 guard generation == requestID else { return }

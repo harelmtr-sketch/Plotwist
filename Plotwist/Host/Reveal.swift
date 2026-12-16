@@ -111,22 +111,47 @@ struct DoorLight: View {
 
     private var settings: (intensity: Double, spread: CGFloat) {
         switch phase {
-        case .idle: (0.24, 1.58)
-        case .finding: (0.48, 1.84)
-        case .opening, .popping: (0.56, 2.25)
+        case .idle: (0.16, 1.06)
+        case .finding: (0.26, 1.22)
+        case .opening, .popping: (0.34, 1.42)
         }
     }
 
     var body: some View {
-        Ellipse()
-            .fill(.ellipticalGradient(colors: [.twist, .twist.opacity(0.65), .clear], center: .center))
-            .scaleEffect(settings.spread)
-            .blur(radius: 18)
+        GeometryReader { box in
+            let w = box.size.width
+            let h = box.size.height
+            // Match the 208 pt opening and the sill on the 240 × 372 artboard.
+            let sill = h * 350 / 372
+            let reach = h * 0.32
+            ZStack {
+                LinearGradient(colors: [.twist, .twist.opacity(0.38), .clear],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(width: w * 1.6, height: reach)
+                    .mask {
+                        Path { path in
+                            let edge = w * (0.8 - settings.spread / 2)
+                            path.addLines([
+                                CGPoint(x: w * 0.37, y: 0), CGPoint(x: w * 1.23, y: 0),
+                                CGPoint(x: w * 1.6 - edge, y: reach), CGPoint(x: edge, y: reach),
+                            ])
+                            path.closeSubpath()
+                        }
+                    }
+                    .blur(radius: w * 0.055)
+                    .position(x: w / 2, y: sill + reach / 2)
+                Ellipse()
+                    .fill(.ellipticalGradient(colors: [.twist, .clear]))
+                    .frame(width: w * 1.18, height: h * 0.17)
+                    .position(x: w / 2, y: sill)
+                    .blur(radius: 6)
+            }
             .opacity(settings.intensity)
             .blendMode(.screen)
             .compositingGroup()
-            .animation(reduced ? nil : .easeInOut(duration: 0.36), value: phase)
-            .allowsHitTesting(false)
+        }
+        .animation(reduced ? nil : .easeInOut(duration: 0.38), value: phase)
+        .allowsHitTesting(false)
     }
 }
 
@@ -136,36 +161,17 @@ private struct DoorScene: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var scene
     private var revealed: Bool { store.phase == .idle && store.journal.candidate != nil }
-    private var beams: Bool { !reduced && (store.phase == .opening || store.phase == .popping) }
     var body: some View {
         let k = width / 240
         let sway = store.phase == .idle && !revealed && store.tab == .reveal && !store.quickPanel && !store.preferences && scene == .active && !reduced
         Button { store.search(reducedMotion: reduced) } label: {
-            MysteryDoor(phase: store.phase, idleSway: sway, room: true, revealed: revealed)
+            MysteryDoor(
+                phase: store.phase, idleSway: sway, room: true, revealed: revealed,
+                category: store.phase == .popping || revealed ? store.journal.candidate?.destination.category : nil)
                 .frame(width: width, height: 372 * k)
                 .background {
                     DoorLight(phase: revealed ? .opening : store.phase)
-                    if beams {
-                        Image("door-beams").resizable()
-                            .frame(width: 480 * k, height: 760 * k)
-                            .offset(y: 104 * k)
-                            .transition(.opacity)
-                            .allowsHitTesting(false)
-                    }
                 }
-                .overlay {
-                    if store.phase == .popping, !reduced, let candidate = store.journal.candidate {
-                        ZStack {
-                            Ellipse().fill(.black.opacity(0.6)).frame(width: 170, height: 22).blur(radius: 10).offset(y: 144)
-                            CategoryPanel(kind: candidate.destination.category, cropped: false)
-                                .frame(width: 150, height: 244).clipShape(.rect(cornerRadius: 16))
-                                .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.canvas, lineWidth: 5))
-                                .rotationEffect(.degrees(-4)).shadow(color: .black.opacity(0.6), radius: 22, y: 24)
-                        }.scaleEffect(width / 252).offset(y: 108 * k)
-                            .transition(.scale(scale: 0.35, anchor: .top).combined(with: .opacity))
-                    }
-                }
-                .animation(reduced ? nil : .spring(duration: 0.28, bounce: 0.22), value: store.phase == .popping)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel("Open mystery door")
