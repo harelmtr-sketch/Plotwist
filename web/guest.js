@@ -29,7 +29,7 @@ function render(plan,sent) {
   el('#quest').hidden = !plan.quest
   el('#quest span').textContent = plan.quest || ''
   const stale = plan.own && plan.own.revision !== plan.revision
-  if (changed || sent) editing = false
+  if (changed || sent) { editing = false; clearFailure() }
   if (!editing) {
     select(stale ? null : plan.own?.answer)
     el('input').value = plan.own?.name || ''
@@ -44,14 +44,25 @@ function render(plan,sent) {
   el('#notice').textContent = changed || stale ? 'The plan changed. Confirm again.' :
     sent && !plan.remembered ? 'Cookies are off. A new reply may count twice.' : ''
 }
+function clearFailure() {
+  el('#failure').textContent = ''
+  el('#send').textContent = current?.own?.revision === current?.revision ? 'Update response' : 'Send response'
+}
+
 async function refresh(submission) {
   if (pending) return
   pending = true
   el('#retry').hidden = true
+  el('#notice').textContent = ''
   if (submission) {
-    el('#question').textContent = 'Sending…'
+    clearFailure()
+    el('#question').textContent = 'Are you coming?'
     el('#question').classList.remove('saved')
-    el('#notice').textContent = 'Sending…'
+    el('#summary').textContent = ''
+    el('#edit').hidden = true
+    el('#identity').hidden = false
+    el('#send').textContent = 'Sending…'
+    el('#send').setAttribute('aria-busy','true')
     for (const item of el('form').elements) item.disabled = true
   }
   try {
@@ -71,17 +82,27 @@ async function refresh(submission) {
     if (!response.ok) throw response.status
     render(await response.json(),Boolean(submission))
   } catch (error) {
-    if (submission) el('#question').textContent = 'Reply not confirmed'
-    el('#notice').textContent = error === 429 ? 'Too many requests. Try again later.' :
-      error === 400 ? 'Check your display name.' : 'Couldn’t sync. Check your connection and try again.'
-    el('#retry').hidden = false
+    const limited = error === 429
+    const message = 'Too many tries. Try again in a minute.'
+    if (submission) {
+      el('#failure').classList.toggle('limited', limited)
+      el('#failure').textContent = limited ? message : error === 400 ? 'Check your display name.' :
+        error instanceof TypeError ? 'Not sent. Check your connection.' : 'Couldn’t confirm your reply. Try again.'
+      el('#send').textContent = 'Try again'
+    } else {
+      el('#notice').textContent = limited ? message : 'Couldn’t load the plan. Check your connection.'
+      el('#retry').hidden = false
+    }
   } finally {
+    el('#loading').hidden = true
+    el('#send').removeAttribute('aria-busy')
     pending = false
     for (const item of el('form').elements) item.disabled = false
   }
 }
 for (const button of buttons) button.onclick = () => {
   editing = true
+  clearFailure()
   select(button.value)
   el('#notice').textContent = ''
   if (current.own && el('input').value === current.own.name) {
@@ -94,7 +115,7 @@ el('#edit').onclick = () => {
   el('#identity').hidden = false
   el('input').focus()
 }
-el('input').oninput = () => { editing = true }
+el('input').oninput = () => { editing = true; clearFailure() }
 el('form').onsubmit = event => {
   event.preventDefault()
   const name = el('input').value.trim()
