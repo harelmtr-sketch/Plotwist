@@ -215,3 +215,64 @@ extension OutingTests {
         }
     }
 }
+
+extension OutingTests {
+    @MainActor @Test func questOfferLeavesCandidateUntilAcceptedAndFailedShareKeepsDraft() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = HostStore(defaults: defaults, service: UnavailableInvitations(), places: CountingSearch())
+        store.journal.filters.area = Area(name: "Midtown", latitude: 40.75, longitude: -73.98)
+        store.search(reducedMotion: true)
+        while store.phase != .idle { await Task.yield() }
+        let place = try #require(store.journal.candidate?.destination)
+        #expect(store.offerQuest)
+        #expect(store.journal.plan == nil)
+        store.offerQuest = false
+        #expect(store.journal.candidate?.destination == place)
+        await store.sharePlan()
+        #expect(!store.sharing)
+        let quest = Quest(text: "Ask a regular what to order.")
+        await store.accept(quest: quest)
+        #expect(!store.questSheet)
+        #expect(store.journal.candidate == nil)
+        await store.sharePlan()
+        #expect(!store.sharing)
+        #expect(store.link == nil)
+        let restored = HostStore(defaults: defaults)
+        #expect(restored.journal.plan?.status == .draft)
+        #expect(restored.journal.plan?.destination == place)
+        #expect(restored.journal.active == quest)
+    }
+
+    @MainActor @Test func existingQuestSuppressesOfferAndCannotBeOverwritten() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = HostStore(defaults: defaults, places: CountingSearch())
+        let existing = Quest(text: "Meet a regular.")
+        store.journal.standalone = existing
+        store.journal.filters.area = Area(name: "Midtown", latitude: 40.75, longitude: -73.98)
+        store.search(reducedMotion: true)
+        while store.phase != .idle { await Task.yield() }
+        #expect(!store.offerQuest)
+        await store.accept(quest: Quest(text: "Another quest"))
+        #expect(store.journal.plan == nil)
+        await store.accept()
+        #expect(store.journal.active == existing)
+        #expect(!store.questSheet)
+    }
+
+    @MainActor @Test func everyOutingHasDistinctSocialDrawsAndSoloSkipsAssignment() throws {
+        for kind in Activity.Kind.outings {
+            let deck = try #require(QuestDeck.themed[kind])
+            let solo = QuestDeck.draw(for: kind, avoiding: [], partySize: 1)
+            #expect(deck.contains(solo))
+            let group = QuestDeck.draw(for: kind, avoiding: [solo], partySize: 4)
+            #expect(group.contains(" • "))
+            #expect(!group.hasSuffix(solo))
+            let next = QuestDeck.draw(for: kind, avoiding: [group], partySize: 1)
+            #expect(next == solo)
+        }
+    }
+}

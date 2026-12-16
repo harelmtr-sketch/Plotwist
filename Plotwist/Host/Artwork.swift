@@ -59,8 +59,9 @@ struct Page<Content: View>: View {
 }
 
 struct NeutralButton: ButtonStyle {
+    var font: Font = .headline
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.headline).foregroundStyle(.white)
+        configuration.label.font(font).foregroundStyle(.white)
             .frame(maxWidth: .infinity).padding(.vertical, 16).frame(minHeight: 54)
             .background(Color.raised, in: Capsule())
             .contentShape(Capsule())
@@ -158,18 +159,34 @@ struct MysteryDoor: View {
 struct KeyHat: View {
     var drawing: Bool
     var drawn = false
+    var pulling = false
     var body: some View {
         GeometryReader { box in
             let unit = box.size.width / 240
             ZStack(alignment: .topLeading) {
+                if pulling {
+                    Ellipse().fill(.ellipticalGradient(colors: [.twist.opacity(0.22), .clear]))
+                        .frame(width: 240 * unit, height: 240 * unit)
+                        .offset(y: -102 * unit)
+                }
                 Image("hat-rear-opening").resizable()
                 ForEach(drawn ? 1..<3 : 0..<3, id: \.self) { i in
                     Image(["key-a", "key-b", "key-c"][i]).resizable()
                         .frame(width: 44 * unit, height: 112 * unit)
-                        .rotationEffect(.degrees([-18, 3, 20][i]), anchor: UnitPoint(x: 0.5, y: 80 / 112))
-                        .offset(x: [66, 98, 130][i] * unit, y: ([16, 4, 14][i] + (drawn ? 30 : 0) - (drawing && i == 1 ? 88 : 0)) * unit)
+                        .scaleEffect(pulling && i == 0 ? 1.6 : 1, anchor: .bottom)
+                        .rotationEffect(.degrees(pulling && i == 0 ? -11 : [-18, 3, 20][i]), anchor: UnitPoint(x: 0.5, y: 80 / 112))
+                        .offset(x: [66, 98, 130][i] * unit, y: ([16, 4, 14][i] + (drawn ? 30 : 0)) * unit)
+                        .offset(y: drawing && i == 1 ? -88 * unit : 0)
+                        .offset(y: pulling && i == 0 ? -10 * unit : 0)
                 }
                 Image("hat-base-front").resizable()
+                if pulling {
+                    ForEach(0..<2, id: \.self) { i in
+                        Capsule().fill(Color.twist.opacity(0.52))
+                            .frame(width: 3 * unit, height: 34 * unit)
+                            .offset(x: (i == 0 ? 23 : 129) * unit, y: (i == 0 ? -9 : -34) * unit)
+                    }
+                }
             }
         }
         .aspectRatio(240 / 250, contentMode: .fit).accessibilityHidden(true)

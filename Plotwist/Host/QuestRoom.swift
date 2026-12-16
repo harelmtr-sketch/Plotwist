@@ -17,7 +17,7 @@ struct QuestRoom: View {
                     .frame(width: 132, height: 204.6).offset(x: 24, y: 8)
                 if let active {
                     KeyHat(drawing: false, drawn: true).frame(width: 200, height: 208).offset(x: 136, y: 318)
-                    hangingTag(active)
+                    HangingQuestTag(quest: active, kind: store.journal.standalone == nil ? store.journal.plan?.destination.category : nil)
                 } else {
                     if !store.journal.keys.isEmpty { rail.offset(x: 212, y: 26) }
                     Button(action: draw) {
@@ -83,7 +83,13 @@ struct QuestRoom: View {
         .accessibilityLabel("Collected keys, \(store.journal.keys.count)")
     }
 
-    private func hangingTag(_ quest: Quest) -> some View {
+}
+
+struct HangingQuestTag: View {
+    let quest: Quest
+    let kind: Activity.Kind?
+
+    var body: some View {
         ZStack(alignment: .topLeading) {
             Path { path in
                 path.move(to: CGPoint(x: 206, y: 80))
@@ -91,8 +97,8 @@ struct QuestRoom: View {
             }.stroke(Color.mist, lineWidth: 1.5)
             Image("key-a").rotationEffect(.degrees(-90)).position(x: 226, y: 70)
             VStack(alignment: .leading, spacing: 8) {
-                if let plan = store.journal.plan, store.journal.standalone == nil {
-                    Text("For your \(plan.destination.category.displayName.lowercased()) outing")
+                if let kind {
+                    Text("For your \(kind.displayName.lowercased()) outing")
                         .font(.footnote).foregroundStyle(Color.black.opacity(0.65))
                 }
                 Text(quest.text).font(.title2.weight(.semibold)).minimumScaleFactor(0.72)

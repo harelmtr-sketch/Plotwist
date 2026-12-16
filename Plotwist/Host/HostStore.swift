@@ -70,6 +70,7 @@ final class HostStore {
     var error: String?
     var needsLocation = false
     var questSheet = false
+    var offerQuest = false
     var preferences = false
     var quickPanel = false
     var sharing = false
@@ -99,6 +100,7 @@ final class HostStore {
         let filters = journal.filters
         needsLocation = false
         completedNotice = false
+        offerQuest = false
         phase = .finding
         error = nil
         searchTask = Task {
@@ -124,6 +126,7 @@ final class HostStore {
                     phase = .popping
                     try await Task.sleep(for: .milliseconds(440))
                 }
+                offerQuest = journal.plan == nil && journal.active == nil
             } catch {
                 guard generation == requestID else { return }
                 needsLocation = (error as? HostFailure) == .location
@@ -152,6 +155,7 @@ final class HostStore {
 
     func dismissCandidate() {
         guard !saving, phase == .idle else { return }
+        offerQuest = false
         journal.candidate = nil
         error = nil
         needsLocation = false
@@ -167,17 +171,29 @@ final class HostStore {
         return true
     }
 
-    func accept() async {
+    func accept(quest: Quest? = nil) async {
         guard let candidate = journal.candidate, !saving else { return }
+        if quest != nil && (journal.active != nil || journal.plan != nil) { return }
+        offerQuest = false
         if journal.plan != nil {
             guard await apply(.replace(candidate)) else { return }
         } else {
             journal.plan = Outing(
-                destination: candidate.destination, timeZone: candidate.timeZone, partySize: journal.filters.headcount)
-            questSheet = true
+                destination: candidate.destination, timeZone: candidate.timeZone, quest: quest, partySize: journal.filters.headcount)
         }
         journal.candidate = nil
         error = nil
+    }
+
+    func sharePlan() async {
+        guard !saving, journal.candidate == nil, let plan = journal.plan else { return }
+        if plan.status == .draft {
+            guard await apply(.publish) else { return }
+        } else if link == nil {
+            await refresh()
+        }
+        guard journal.plan?.id == plan.id, link != nil else { return }
+        sharing = true
     }
 
     @discardableResult

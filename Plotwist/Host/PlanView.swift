@@ -111,7 +111,7 @@ struct PlanView: View {
                 )
                 .font(.footnote).foregroundStyle(Color.mist).frame(maxWidth: .infinity)
                 Button("Share plan") {
-                    Task { if await store.apply(.publish) { store.sharing = true } }
+                    Task { await store.sharePlan() }
                 }.buttonStyle(GoldButton())
             } else if plan.status == .confirmed {
                 Button("Complete adventure") { finishing = true }.buttonStyle(GoldButton())
@@ -172,10 +172,7 @@ struct PlanView: View {
     }
 
     private func shareAgain() {
-        Task {
-            if store.link == nil { await store.refresh() }
-            if store.link != nil { store.sharing = true }
-        }
+        Task { await store.sharePlan() }
     }
 
     private var attendance: some View {

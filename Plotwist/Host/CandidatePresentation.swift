@@ -30,6 +30,8 @@ struct CandidatePresentation: View {
     @Environment(HostStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var change = false
+    @State private var invite = false
+    @State private var showingHat = false
     @GestureState private var drag: CGFloat = 0
 
     private var visible: Bool {
@@ -68,8 +70,25 @@ struct CandidatePresentation: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
                 }
                 .transition(reduced ? .opacity : .move(edge: .bottom))
+                .accessibilityHidden(showingHat)
+                .allowsHitTesting(!showingHat)
+                .task(id: store.offerQuest) {
+                    guard store.offerQuest else { return }
+                    do { try await Task.sleep(for: .milliseconds(1050)) } catch { return }
+                    guard store.offerQuest, !invite, !change, drag == 0 else { return }
+                    withAnimation(.easeOut(duration: reduced ? 0.12 : 0.34)) { showingHat = true }
+                }
+                .onDisappear { showingHat = false }
                 .accessibilityAddTraits(.isModal)
                 .accessibilityAction(.escape) { store.dismissCandidate() }
+                if showingHat {
+                    QuestMoment(kind: candidate.destination.category) {
+                        store.offerQuest = false
+                        withAnimation(.easeOut(duration: 0.13)) { showingHat = false }
+                    }
+                    .transition(.opacity)
+                    .zIndex(1)
+                }
             }
         }
         .animation(reduced ? .linear(duration: 0.1) : .easeInOut(duration: visible ? 0.28 : 0.18), value: visible)
@@ -106,10 +125,22 @@ struct CandidatePresentation: View {
                     .confirmationDialog("Switch destinations? This removes the attached quest and asks guests to reply again.", isPresented: $change, titleVisibility: .visible) {
                         Button("Change destination") { Task { await store.accept() } }
                     }
-                ShareLink(item: "\(place.category.title) \(place.name)\n\(place.address)") {
+                Button { invite = true } label: {
                     Image(systemName: "square.and.arrow.up").font(.title2)
                         .frame(width: 54, height: 54).background(Color.raised, in: Circle())
-                }.foregroundStyle(.white).accessibilityLabel("Share place")
+                }.foregroundStyle(.white).accessibilityLabel("Share plan")
+                    .confirmationDialog(
+                        store.journal.plan == nil ? "Accept this place and create an invite link?"
+                            : "Change destination and share? This removes the quest and asks guests to reply again.",
+                        isPresented: $invite, titleVisibility: .visible
+                    ) {
+                        Button(store.journal.plan == nil ? "Accept and share" : "Change and share") {
+                            Task {
+                                await store.accept()
+                                await store.sharePlan()
+                            }
+                        }
+                    }
             }
             Button("Reveal another") { store.search(reducedMotion: reduced) }
                 .buttonStyle(NeutralButton()).padding(.top, 12)

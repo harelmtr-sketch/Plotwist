@@ -16,11 +16,7 @@ struct HostShell: View {
                     .onAppear { questSize = store.journal.active == nil ? .medium : .large }
             }
             .sheet(isPresented: $store.sharing) {
-                if let url = store.link, let plan = store.journal.plan {
-                    SharePanel(
-                        text: "\(plan.destination.category.title) \(plan.destination.name) · \(plan.timeLabel)",
-                        url: url)
-                }
+                if let url = store.link { SharePanel(url: url) }
             }
             .task(id: scene) {
                 guard scene == .active else {
@@ -180,10 +176,9 @@ private struct HostTabs: View {
 }
 
 private struct SharePanel: UIViewControllerRepresentable {
-    let text: String
     let url: URL
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [text, url], applicationActivities: nil)
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
     }
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

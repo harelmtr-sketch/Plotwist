@@ -2,40 +2,41 @@ import SwiftUI
 
 enum QuestDeck {
     static let general = [
-        "Give this outing a movie title. Everyone pitches one, then pick a winner.",
-        "Tell a tiny story and let the others guess the ending.",
-        "Invent a secret handshake that takes exactly three moves.",
-        "Choose a theme song for today. Hum just enough for the others to guess it.",
-        "Describe your week in three words. Let your friends fill in the gaps.",
-        "Take turns adding one sentence to a very unlikely origin story.",
-        "Find three things around you that share a color.",
-        "Make up a holiday together. Decide what everyone eats on it.",
-        "Each pick a superpower that would only be useful today.",
-        "Name a place you would all visit if you could teleport for an hour.",
-        "Give everyone a role on an imaginary film crew.",
-        "Describe a favorite movie badly and see who guesses first.",
+        "Ask a regular what keeps them coming back here.",
+        "Ask someone nearby where they’d go next. Get a place name.",
+        "Give a stranger a genuine compliment about their style.",
+        "Ask another group if you can join their table for five minutes.",
+        "Learn the name of someone new here and introduce yourself.",
+        "Ask a local for a hidden gem you could walk to from here.",
+        "Offer to take a group photo for someone trying to fit everyone in.",
+        "Ask someone how they first found this spot.",
     ]
     static let themed: [Activity.Kind: [String]] = [
-        .nature: [
-            "Pick a tree and give it a backstory.", "Listen quietly for ten seconds. Compare the sounds you caught.",
-        ],
-        .food: ["Invent a dish named after your group.", "Describe a favorite meal without naming any ingredients."],
-        .coffee: ["Give each drink a ridiculous movie title.", "Design a dream café together. Start with its name."],
-        .bowling: ["Everyone invent a tiny victory dance.", "Pick a new team name for every frame."],
-        .pool: ["Narrate one shot like a sports commentator.", "Give each ball a nickname based on its color."],
-        .beach: ["Find a cloud that looks like an animal.", "Make up a name for the color of the water."],
-        .arcade: [
-            "Find a game nobody has tried and invent its rules.",
-            "Choose a three-letter team name for the high score board.",
-        ],
-        .cinema: ["Pitch a sequel in exactly one sentence.", "Cast your friends in an imaginary trailer."],
+        .nature: ["Ask a walker which path has the best view.", "Ask a dog owner to introduce you to their dog."],
+        .food: ["Ask the next table which dish stole the show.", "Ask your server what they order on a day off."],
+        .coffee: ["Ask a regular for an off-menu drink tip.", "Ask to share a table and learn one thing about your tablemate."],
+        .bowling: ["Ask the next lane to name your next shot.", "Challenge a neighbor to a one-frame bowl-off."],
+        .pool: ["Ask a player for one tip, then try it on the table.", "Invite a new opponent to play one rack."],
+        .beach: ["Ask a nearby group if you can join their game.", "Ask a local where to catch the sunset."],
+        .arcade: ["Invite a stranger to a two-player game.", "Ask a high scorer to teach you one trick."],
+        .cinema: ["After the credits, trade one-word reviews with another moviegoer.", "Ask someone in line which movie deserves a sequel."],
+        .market: ["Ask a vendor what sold out first last week.", "Get a stranger’s recipe for something on sale here."],
+        .miniGolf: ["Ask another player to pick your putting stance.", "Challenge the next group to a one-hole playoff."],
+        .museum: ["Ask a visitor which piece they’d take home.", "Ask a guide for a detail most people miss."],
+        .theater: ["At intermission, trade ending predictions with another guest.", "Ask a theater regular what to see next."],
+        .library: ["Ask a librarian for a book they wish more people borrowed.", "At checkout, ask a reader for a five-star book."],
     ]
 
-    static func draw(for kind: Activity.Kind?, avoiding seen: Set<String>) -> String {
+    static func draw(for kind: Activity.Kind?, avoiding seen: Set<String>, partySize: Int = 1) -> String {
         let specific = kind.flatMap { themed[$0] } ?? []
-        return specific.filter { !seen.contains($0) }.randomElement()
-            ?? general.filter { !seen.contains($0) }.randomElement()
-            ?? general.randomElement()!
+        let options = specific + general
+        let used = Set(seen.map { $0.components(separatedBy: " • ").last ?? $0 })
+        let dare = specific.filter { !used.contains($0) }.randomElement()
+            ?? general.filter { !used.contains($0) }.randomElement()
+            ?? options.randomElement()!
+        guard partySize > 1 else { return dare }
+        let player = ["Last to arrive", "Next birthday", "Shortest commute", "Longest name"].randomElement()!
+        return "\(player) • \(dare)"
     }
 }
 
@@ -125,7 +126,9 @@ struct QuestView: View {
         guard phase == .ready else { return }
         expand()
         let seen = shown.union(store.journal.keys.prefix(5).map(\.quest.text))
-        let text = QuestDeck.draw(for: store.journal.plan?.destination.category, avoiding: seen)
+        let text = QuestDeck.draw(
+            for: store.journal.plan?.destination.category, avoiding: seen,
+            partySize: store.journal.plan?.partySize ?? store.journal.filters.headcount)
         shown.insert(text)
         candidate = Quest(text: text)
         phase = reduced ? .ready : .waiting
