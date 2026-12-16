@@ -1,6 +1,6 @@
 # Invitation service
 
-Run Node 26 with `npm ci`, `npm test` and `npm run local` from this folder. Local mode binds 127.0.0.1:8787, creates a new in-memory PostgreSQL database via PGlite, supplies mock auth roles and runs only migration 0007 there. It accepts the Simulator bearer locally. A restart loses invitations and replies. Finish or cancel local plans before stopping it. Use the Debug Simulator launch argument `-LocalInvites` to select this server and a separate journal. Links work only on this Mac.
+Run Node 26 with `npm ci`, `npm test` and `npm run local` from this folder. Local mode binds 127.0.0.1:8787, opens a private local PostgreSQL database via PGlite in the ignored .local-data directory, supplies mock auth roles and runs only migration 0007 there. It accepts the Simulator bearer locally. The database and local signing secret persist between runs. Unit tests use a fresh in-memory database. Use the Debug Simulator launch argument `-LocalInvites` to select this server and a separate journal. Links work only on this Mac.
 
 ## Staging preparation
 

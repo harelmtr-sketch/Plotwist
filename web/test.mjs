@@ -50,3 +50,22 @@ test('host ownership, independent browsers, reconfirmation and terminal links',a
   assert.equal((await guest('a')).status,'completed')
   await assert.rejects(guest('a','in',2),{status:410})
 })
+
+test('cancel revokes writes, invalid and expired links disclose nothing', async t => {
+  const db = await database(true)
+  t.after(() => db.close())
+  const id = randomUUID()
+  const host = body => db.transaction(tx => outing(tx,localHost,id,'secret',body))
+  const guest = (token,body) => db.transaction(tx => invitation(tx,token,'one',body))
+  const data = { version:0,status:'proposed',destination:{name:'Park',category:'nature',address:'NY',latitude:40,longitude:-73},timeZone:'America/New_York' }
+  await assert.rejects(host({...data,timeZone:'bogus'}),{status:400})
+  const plan = await host(data)
+  const token = plan.path.slice(3)
+  await assert.rejects(guest('bogus'),{status:404})
+  const cancelled = await host({...plan,status:'cancelled'})
+  assert.deepEqual(await guest(token),{status:'cancelled'})
+  await assert.rejects(guest(token,{name:'Sam',answer:'in',revision:1}),{status:410})
+  await assert.rejects(host({...cancelled,status:'confirmed'}),{status:409})
+  await db.query("update outing_invites set expires_at=now()-interval '1 minute'")
+  await assert.rejects(guest(token),{status:404})
+})

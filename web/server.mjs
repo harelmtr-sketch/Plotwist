@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { database, localHost } from './database.mjs'
 import { check, invitation, outing, uuid } from './outings.mjs'
 
@@ -8,12 +8,20 @@ const local = process.env.LOCAL_ONLY === '1'
 const port = Number(process.env.PORT || 8787)
 const origin = local ? 'http://127.0.0.1:'+port : process.env.PUBLIC_ORIGIN
 const random = () => randomBytes(32).toString('base64url')
-const secret = local ? random() : process.env.INVITE_SECRET
+const localDir = new URL('./.local-data/',import.meta.url)
+async function localSecret() {
+  await mkdir(localDir,{recursive:true,mode:0o700})
+  const file = new URL('invite.key',localDir)
+  try { await writeFile(file,random(),{flag:'wx',mode:0o600}) }
+  catch (error) { if (error.code !== 'EEXIST') throw error }
+  return readFile(file,'utf8')
+}
+const secret = local ? await localSecret() : process.env.INVITE_SECRET
 if (!local) {
   check(origin?.startsWith('https://') && new URL(origin).origin === origin && secret?.length >= 32)
   check(process.env.SUPABASE_URL?.startsWith('https://') && process.env.SUPABASE_PUBLISHABLE_KEY && process.env.DATABASE_URL)
 }
-const db = await database(local)
+const db = await database(local, local ? new URL('pg',localDir).pathname : undefined)
 const page = await readFile(new URL('index.html',import.meta.url))
 const script = await readFile(new URL('guest.js',import.meta.url))
 
@@ -52,7 +60,7 @@ async function read(req) {
   } catch { check(false) }
 }
 
-createServer(async (req,res) => {
+const server = createServer(async (req,res) => {
   res.setHeader('Cache-Control','no-store')
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('X-Robots-Tag','noindex, nofollow')
@@ -79,7 +87,7 @@ createServer(async (req,res) => {
       check(['GET','POST'].includes(method),405)
       const posting = method === 'POST'
       if (posting) {
-        check(req.headers.origin === origin,403)
+        check(req.headers.origin === origin || (local && req.headers.origin === 'http://localhost:'+port),403)
         limit(token,100)
         limit('post:'+req.socket.remoteAddress,30)
       }
@@ -98,3 +106,9 @@ createServer(async (req,res) => {
     res.end()
   }
 }).listen(port,'127.0.0.1',() => console.log('Invitation service listening on loopback',port))
+
+if (local) {
+  for (const signal of ['SIGINT','SIGTERM']) process.once(signal, () => {
+    server.close(async () => { await db.close(); process.exit(0) })
+  })
+}

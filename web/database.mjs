@@ -3,10 +3,11 @@ import pg from 'pg'
 
 export const localHost = '11111111-1111-4111-8111-111111111111'
 
-export async function database(local) {
+export async function database(local, directory) {
   if (local) {
     const { PGlite } = await import('@electric-sql/pglite')
-    const db = new PGlite()
+    const db = new PGlite(directory)
+    if ((await db.query("select to_regclass('public.outings') as existing")).rows[0].existing) return db
     await db.exec(`
       create role anon;
       create role authenticated;
