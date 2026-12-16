@@ -12,29 +12,32 @@ extension Color {
     static let negative = Color(red: 224 / 255, green: 122 / 255, blue: 111 / 255)
 }
 
-private struct PressFeedback: ViewModifier {
-    let pressed: Bool
+struct LocationButton: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduced
 
-    func body(content: Content) -> some View {
-        content.opacity(pressed ? 0.88 : 1)
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        return configuration.label.opacity(pressed ? 0.88 : 1)
             .scaleEffect(pressed && !reduced ? 0.97 : 1)
             .animation(reduced ? nil : .easeOut(duration: 0.1), value: pressed)
     }
 }
 
-struct LocationButton: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.modifier(PressFeedback(pressed: configuration.isPressed))
-    }
-}
-
 struct GoldButton: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.headline).foregroundStyle(Color.canvas)
+        let pressed = configuration.isPressed
+        let motion: Animation = pressed ? .easeOut(duration: 0.14) : .spring(duration: 0.26, bounce: 0.18)
+        return configuration.label
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Color.canvas)
             .frame(maxWidth: .infinity).padding(.vertical, 16).frame(minHeight: 54)
-            .background(Color.twist, in: .rect(cornerRadius: 14))
-            .modifier(PressFeedback(pressed: configuration.isPressed))
+            .background(Color.twist, in: Capsule())
+            .brightness(reduced && pressed ? -0.12 : 0)
+            .scaleEffect(pressed && !reduced ? 0.92 : 1)
+            .animation(reduced ? nil : motion, value: pressed)
+            .contentShape(Capsule())
     }
 }
 
@@ -59,7 +62,8 @@ struct NeutralButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.headline).foregroundStyle(.white)
             .frame(maxWidth: .infinity).padding(.vertical, 16).frame(minHeight: 54)
-            .background(Color.raised, in: .rect(cornerRadius: 14))
+            .background(Color.raised, in: Capsule())
+            .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }

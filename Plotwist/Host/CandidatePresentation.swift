@@ -108,7 +108,7 @@ struct CandidatePresentation: View {
                     }
                 ShareLink(item: "\(place.category.title) \(place.name)\n\(place.address)") {
                     Image(systemName: "square.and.arrow.up").font(.title2)
-                        .frame(width: 54, height: 54).background(Color.raised, in: .rect(cornerRadius: 14))
+                        .frame(width: 54, height: 54).background(Color.raised, in: Circle())
                 }.foregroundStyle(.white).accessibilityLabel("Share place")
             }
             Button("Reveal another") { store.search(reducedMotion: reduced) }
