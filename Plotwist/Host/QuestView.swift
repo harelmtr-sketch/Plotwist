@@ -149,8 +149,11 @@ struct QuestView: View {
         .foregroundStyle(Color.canvas)
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.paper, in: RoundedRectangle(cornerRadius: 4))
-        .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+        .background {
+            RoundedRectangle(cornerRadius: 4)
+                .fill(Color.paper)
+                .shadow(color: .black.opacity(0.4), radius: 3, y: 2)
+        }
         .overlay(alignment: .top) { Pin(size: 12).offset(y: -5) }
     }
 }
