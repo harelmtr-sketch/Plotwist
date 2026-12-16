@@ -6,29 +6,8 @@ struct HostShell: View {
     @Environment(\.scenePhase) private var scene
 
     var body: some View {
-        GeometryReader { box in
-            VStack(spacing: 0) {
-                ZStack {
-                    Color.canvas.ignoresSafeArea()
-                    ForEach(HostStore.Tab.allCases, id: \.self) { tab in
-                        NavigationStack {
-                            switch tab {
-                            case .history: Journey()
-                            case .reveal: Reveal()
-                            case .quests: QuestView(embedded: false)
-                            }
-                        }
-                        .opacity(store.tab == tab ? 1 : 0)
-                        .allowsHitTesting(store.tab == tab)
-                        .accessibilityHidden(store.tab != tab)
-                    }
-                }
-                HostTabs(selection: $store.tab)
-                    .opacity(store.quickPanel ? 0.5 : 1)
-                    .overlay { if store.quickPanel { Color.clear.contentShape(Rectangle()).onTapGesture { store.quickPanel = false } } }
-                    .padding(.bottom, -max(0, box.safeAreaInsets.bottom - 21))
-            }
-        }.background(Color.canvas.ignoresSafeArea())
+        navigation
+            .background(Color.canvas.ignoresSafeArea())
             .overlay(alignment: .bottom) { CandidatePresentation() }
             .sheet(isPresented: $store.preferences) { FilterSheet(filters: store.journal.filters) }
             .sheet(isPresented: $store.questSheet) {
@@ -59,6 +38,89 @@ struct HostShell: View {
             .environment(store)
             .tint(.twist)
             .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder private var navigation: some View {
+        if #available(iOS 26.0, *) {
+            SystemHostTabs(selection: $store.tab, destination: destination)
+        } else {
+            fallback
+        }
+    }
+
+    private func destination(_ tab: HostStore.Tab) -> some View {
+        NavigationStack {
+            switch tab {
+            case .history: Journey()
+            case .reveal: Reveal()
+            case .quests: QuestView(embedded: false)
+            }
+        }
+    }
+
+    private var fallback: some View {
+        GeometryReader { box in
+            VStack(spacing: 0) {
+                ZStack {
+                    Color.canvas.ignoresSafeArea()
+                    ForEach(HostStore.Tab.allCases, id: \.self) { tab in
+                        destination(tab)
+                            .opacity(store.tab == tab ? 1 : 0)
+                            .allowsHitTesting(store.tab == tab)
+                            .accessibilityHidden(store.tab != tab)
+                    }
+                }
+                HostTabs(selection: $store.tab)
+                    .opacity(store.quickPanel ? 0.5 : 1)
+                    .overlay { if store.quickPanel { Color.clear.contentShape(Rectangle()).onTapGesture { store.quickPanel = false } } }
+                    .padding(.bottom, -max(0, box.safeAreaInsets.bottom - 21))
+            }
+        }
+    }
+}
+
+private extension HostStore.Tab {
+    var icon: String {
+        switch self {
+        case .history: "clock.arrow.circlepath"
+        case .reveal: "door.left.hand.closed"
+        case .quests: "key.horizontal"
+        }
+    }
+}
+
+@available(iOS 26.0, *)
+private struct SystemHostTabs<Destination: View>: View {
+    @Binding var selection: HostStore.Tab
+    let destination: (HostStore.Tab) -> Destination
+    @Environment(HostStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var taps: [HostStore.Tab: Int] = [:]
+
+    var body: some View {
+        let userSelection = Binding(
+            get: { selection },
+            set: { tab in
+                taps[tab, default: 0] += 1
+                selection = tab
+            })
+        TabView(selection: userSelection) {
+            ForEach(HostStore.Tab.allCases, id: \.self) { tab in
+                Tab(value: tab) {
+                    destination(tab)
+                } label: {
+                    Label {
+                        Text(tab.rawValue)
+                    } icon: {
+                        Image(systemName: tab.icon)
+                            .symbolEffect(.bounce, value: reduced ? 0 : taps[tab, default: 0])
+                    }
+                }
+            }
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: taps) { _, _ in
+            store.journal.filters.haptics
+        }
     }
 }
 
@@ -91,12 +153,9 @@ private struct HostTabs: View {
                     selection = tab
                 } label: {
                     VStack(spacing: 4) {
-                        Image(
-                            systemName: tab == .history
-                                ? "clock.arrow.circlepath" : tab == .reveal ? "door.left.hand.closed" : "key.horizontal"
-                        )
-                        .font(.title2)
-                        .symbolEffect(.bounce, value: reduced ? 0 : taps[tab, default: 0])
+                        Image(systemName: tab.icon)
+                            .font(.title2)
+                            .symbolEffect(.bounce, value: reduced ? 0 : taps[tab, default: 0])
                         Text(tab.rawValue).font(.caption.weight(.semibold))
                     }
                     .frame(maxWidth: .infinity, minHeight: 54)
