@@ -14,7 +14,7 @@ struct CandidatePresentation: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             if visible, let candidate = store.journal.candidate {
-                Color.black.opacity(0.42).ignoresSafeArea()
+                Color.black.opacity(0.60).ignoresSafeArea()
                     .onTapGesture { store.dismissCandidate() }.transition(.opacity)
                 GeometryReader { box in
                     let height = min(box.size.height, 518)
@@ -42,12 +42,12 @@ struct CandidatePresentation: View {
                             })
                     .frame(maxHeight: .infinity, alignment: .bottom)
                 }
-                .transition(reduced ? .opacity : .offset(y: 44).combined(with: .opacity))
+                .transition(reduced ? .opacity : .move(edge: .bottom))
                 .accessibilityAddTraits(.isModal)
                 .accessibilityAction(.escape) { store.dismissCandidate() }
             }
         }
-        .animation(reduced ? .linear(duration: 0.1) : .spring(duration: visible ? 0.48 : 0.22, bounce: 0.04), value: visible)
+        .animation(reduced ? .linear(duration: 0.1) : .spring(duration: visible ? 0.38 : 0.22, bounce: 0), value: visible)
     }
 
     private func details(_ candidate: Candidate) -> some View {

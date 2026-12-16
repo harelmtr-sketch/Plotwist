@@ -91,6 +91,7 @@ struct CategoryGlyph: View {
                 let scale = min(box.size.width / 208, box.size.height / (bottom - top))
                 kind.artColor.mask {
                     Image(uiImage: image).resizable()
+                        .background(.white).compositingGroup()
                         .colorInvert().contrast(3).luminanceToAlpha()
                         .frame(width: 240 * scale, height: 372 * scale)
                         .position(x: box.size.width / 2, y: box.size.height / 2 + (186 - (top + bottom) / 2) * scale)
@@ -125,14 +126,18 @@ struct MysteryDoor: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     @State private var turning = false
-    private var open: Bool { category != nil || revealed || ((phase == .opening || phase == .popping) && !reduced) }
+    private var open: Bool { category != nil || revealed || ((phase == .opening || phase == .pullingCard) && !reduced) }
 
     var body: some View {
         ZStack {
             Image("door-aperture-dark").resizable()
             ZStack {
-                Color.sill
-                Color.interior.opacity(open ? 1 : 0)
+                Color.interior
+                // Only the narrow gap catches the brighter trim light.
+                GeometryReader { box in
+                    Color.sill.frame(width: box.size.width * 0.05)
+                        .offset(x: box.size.width * 0.89)
+                }.opacity(open ? 0 : 1)
                 if let category {
                     GeometryReader { box in
                         CategoryGlyph(kind: category)

@@ -31,7 +31,7 @@ struct Reveal: View {
                 GeometryReader { space in
                     let width = min(252, space.size.width * 0.7, space.size.height * 0.57)
                     DoorScene(width: width)
-                        .position(x: space.size.width / 2, y: space.size.height / 2)
+                        .position(x: space.size.width / 2, y: min(space.size.height / 2, width * 0.775 + 27))
                 }
                 if store.completedNotice {
                     Button("Adventure added to History. View history") {
@@ -66,7 +66,7 @@ struct Reveal: View {
                     .accessibilityLabel("Close preferences")
             }
             VStack(spacing: 6) {
-                summary
+                summary.opacity(store.phase == .idle && store.journal.candidate != nil ? 0 : 1)
                 if store.quickPanel { QuickPanel(filters: $store.journal.filters) }
             }.padding(.horizontal, 20)
         }
@@ -113,7 +113,7 @@ struct DoorLight: View {
         switch phase {
         case .idle: (0.085, 1.06)
         case .finding: (0.14, 1.22)
-        case .opening, .popping: (0.20, 1.42)
+        case .opening, .pullingCard: (0.20, 1.42)
         }
     }
 
@@ -123,14 +123,15 @@ struct DoorLight: View {
             let h = box.size.height
             // Match the 208 pt opening and the sill on the 240 × 372 artboard.
             let sill = h * 350 / 372
-            let reach = h * 0.48
+            let reach = h * 0.61
+            let ajar = phase == .idle || phase == .finding
             ZStack {
                 LinearGradient(colors: [.floorLight, .floorLight.opacity(0.45), .clear],
                                startPoint: .top, endPoint: .bottom)
                     .frame(width: w * 1.6, height: reach)
                     .mask {
                         Path { path in
-                            let edge = w * (0.8 - settings.spread / 2)
+                            let edge = w * 0.09
                             path.addLines([
                                 CGPoint(x: w * 0.37, y: 0), CGPoint(x: w * 1.23, y: 0),
                                 CGPoint(x: w * 1.6 - edge, y: reach), CGPoint(x: edge, y: reach),
@@ -138,12 +139,14 @@ struct DoorLight: View {
                             path.closeSubpath()
                         }
                     }
-                    .blur(radius: w * 0.025)
-                    .position(x: w / 2, y: sill + reach / 2)
+                    .blur(radius: w * 0.015)
+                    .scaleEffect(x: ajar ? 0.09 : 1, y: 1, anchor: .top)
+                    .position(x: ajar ? w * 0.89 : w / 2, y: sill + reach / 2)
                 Ellipse()
                     .fill(.ellipticalGradient(colors: [.floorLight, .clear]))
-                    .frame(width: w * 1.18, height: h * 0.17)
+                    .frame(width: w * settings.spread * 0.8, height: h * 0.17)
                     .position(x: w / 2, y: sill)
+                    .opacity(ajar ? 0.25 : 1)
                     .blur(radius: 6)
             }
             .opacity(settings.intensity)
@@ -166,17 +169,43 @@ private struct DoorScene: View {
         let sway = store.phase == .idle && !revealed && store.tab == .reveal && !store.quickPanel && !store.preferences && scene == .active && !reduced
         Button { store.search(reducedMotion: reduced) } label: {
             MysteryDoor(
-                phase: store.phase, idleSway: sway, revealed: revealed,
-                category: store.phase == .popping || revealed ? store.journal.candidate?.destination.category : nil)
+                phase: store.phase, idleSway: sway, revealed: revealed && !reduced)
                 .frame(width: width, height: 372 * k)
                 .background {
                     DoorLight(phase: revealed ? .opening : store.phase)
                 }
+                .overlay {
+                    if store.phase == .pullingCard, let candidate = store.journal.candidate {
+                        RevealCard(kind: candidate.destination.category, width: width)
+                            .transition(reduced ? .opacity : .asymmetric(
+                                insertion: .scale(scale: 0.86).combined(with: .offset(y: 14)).combined(with: .opacity),
+                                removal: .opacity))
+                    }
+                }
+                .animation(reduced ? .linear(duration: 0.12) : .spring(duration: 0.38, bounce: 0),
+                           value: store.phase == .pullingCard)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel("Open mystery door")
         .allowsHitTesting(store.phase == .idle && !revealed && !store.quickPanel)
         .accessibilityHidden(store.phase != .idle || revealed || store.quickPanel)
+    }
+}
+
+private struct RevealCard: View {
+    let kind: Activity.Kind
+    let width: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: width * 0.07, style: .continuous)
+        CategoryGlyph(kind: kind)
+            .padding(width * 0.07)
+            .frame(width: width * 0.84, height: width * 0.96)
+            .background(Color.canvas, in: shape)
+            .overlay { shape.strokeBorder(Color.twist.opacity(0.26), lineWidth: 1) }
+            .compositingGroup()
+            .shadow(color: .black.opacity(0.65), radius: 14, y: 14)
+            .offset(y: width * 0.32)
     }
 }
 
