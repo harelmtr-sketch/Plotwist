@@ -324,3 +324,76 @@ extension OutingTests {
     #expect(BuildSettings.inviteURL(origin: origin, path: "/p/../other") == nil)
     #expect(BuildSettings.inviteURL(origin: "http://localhost", path: "/p/" + token) == nil)
 }
+
+private enum Spot: Equatable {
+    case host(Reply.Answer), guest(String, Reply.Answer), open(Int)
+}
+
+private func spots(_ roster: VoteRoster) -> [Spot] {
+    roster.seats.map {
+        switch $0 {
+        case .host(let answer): .host(answer)
+        case .guest(let reply): .guest(reply.id, reply.answer)
+        case .open(let index): .open(index)
+        }
+    }
+}
+
+extension OutingTests {
+    @Test func rosterSeatsHostThenRepliesInServerOrderAndCountsOnlyComing() {
+        let replies = [
+            Reply(id: "c", name: "Cam", answer: .unavailable),
+            Reply(id: "a", name: "Ari", answer: .coming),
+            Reply(id: "b", name: "Bo", answer: .declined),
+        ]
+        let plan = Outing(status: .proposed, revision: 1, destination: park, timeZone: "UTC", replies: replies, partySize: 6)
+        let roster = VoteRoster(plan: plan, headcount: 2)
+        #expect(spots(roster) == [
+            .host(.coming), .guest("c", .unavailable), .guest("a", .coming), .guest("b", .declined), .open(0), .open(1),
+        ])
+        #expect(roster.coming == 2)
+        #expect(roster.total == 6)
+    }
+
+    @Test func rosterFallsBackToHeadcountOnlyWithoutAPartySize() {
+        let unsized = VoteRoster(plan: Outing(destination: park, timeZone: "UTC"), headcount: 4)
+        #expect(spots(unsized) == [.host(.coming), .open(0), .open(1), .open(2)])
+        #expect(unsized.coming == 1)
+        let sized = VoteRoster(plan: Outing(destination: park, timeZone: "UTC", partySize: 3), headcount: 4)
+        #expect(spots(sized) == [.host(.coming), .open(0), .open(1)])
+        let solo = VoteRoster(plan: Outing(destination: park, timeZone: "UTC", partySize: 1), headcount: 4)
+        #expect(spots(solo) == [.host(.coming)])
+        #expect(solo.total == 1)
+    }
+
+    @Test func overflowRepliesAllKeepSeatsAndOpenSeatsNeverGoNegative() {
+        let replies = (1...4).map { Reply(id: "\($0)", name: "Guest \($0)", answer: $0 == 3 ? .declined : .coming) }
+        let crowded = Outing(status: .proposed, revision: 1, destination: park, timeZone: "UTC", replies: replies, partySize: 2)
+        let roster = VoteRoster(plan: crowded, headcount: 9)
+        #expect(spots(roster) == [
+            .host(.coming), .guest("1", .coming), .guest("2", .coming), .guest("3", .declined), .guest("4", .coming),
+        ])
+        #expect(roster.total == 5)
+        #expect(roster.coming == 4)
+        let exact = Outing(destination: park, timeZone: "UTC", replies: [replies[0]], partySize: 2)
+        #expect(spots(VoteRoster(plan: exact, headcount: 9)) == [.host(.coming), .guest("1", .coming)])
+        let empty = VoteRoster(plan: Outing(destination: park, timeZone: "UTC"), headcount: 0)
+        #expect(spots(empty) == [.host(.coming)])
+        #expect(empty.coming == 1)
+    }
+
+    @Test func materialEditClearsVotesWhileResizeKeepsThem() throws {
+        let replies = [Reply(id: "a", name: "Ari", answer: .coming), Reply(id: "b", name: "Bo", answer: .declined)]
+        let plan = Outing(status: .confirmed, revision: 1, destination: park, timeZone: "UTC", replies: replies, partySize: 3)
+        #expect(VoteRoster(plan: plan, headcount: 2).coming == 2)
+        let resized = try #require(plan.applying(.resize(4)))
+        #expect(spots(VoteRoster(plan: resized, headcount: 2)) == [
+            .host(.coming), .guest("a", .coming), .guest("b", .declined), .open(0),
+        ])
+        let moved = try #require(plan.applying(.reschedule(.now)))
+        #expect(moved.revision == 2)
+        let roster = VoteRoster(plan: moved, headcount: 2)
+        #expect(spots(roster) == [.host(.coming), .open(0), .open(1)])
+        #expect(roster.coming == 1)
+    }
+}

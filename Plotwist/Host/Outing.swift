@@ -129,6 +129,32 @@ struct Outing: Codable, Identifiable {
     }
 }
 
+struct VoteRoster {
+    enum Seat {
+        case host(Reply.Answer)
+        case guest(Reply)
+        case open(Int)
+    }
+    let seats: [Seat]
+
+    init(plan: Outing, headcount: Int) {
+        let open = max(0, (plan.partySize ?? headcount) - 1 - plan.replies.count)
+        seats = [.host(.coming)] + plan.replies.map(Seat.guest) + (0..<open).map(Seat.open)
+    }
+
+    var total: Int { seats.count }
+
+    var coming: Int {
+        seats.count {
+            switch $0 {
+            case .host(let answer): answer == .coming
+            case .guest(let reply): reply.answer == .coming
+            case .open: false
+            }
+        }
+    }
+}
+
 struct Area: Codable, Hashable {
     let name: String
     let latitude: Double
