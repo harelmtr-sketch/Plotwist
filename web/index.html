@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join a Plotwist outing</title>
+<style>
+:root{color-scheme:dark;--gold:#ffd33d}
+body{margin:auto;max-width:440px;background:#101010;color:#f5f5f5;font:17px/1.45 system-ui,sans-serif;padding:24px}
+header{font-size:21px;font-weight:750;display:flex;align-items:center;gap:10px}
+header span{background:var(--gold);color:#101010;display:inline-grid;place-items:center;width:26px;height:35px;border-radius:9px 9px 2px 2px}
+h1{font-size:34px;line-height:1.1;letter-spacing:-1px;margin:12px 0}
+h2{font-size:21px;margin:16px 0 8px}
+p{margin:6px 0;color:#bdbdbd}
+a,#activity,#notice{color:var(--gold)}
+a{display:inline-block;padding:10px 0}
+#activity{margin-top:28px;font-weight:650}
+#time{font-weight:600}
+#quest{background:#f5edd9;color:#161616;padding:14px;border-radius:12px;margin:14px 0}
+button,input{display:block;box-sizing:border-box;width:100%;background:#202022;border:1px solid #393939;padding:14px;border-radius:13px;margin:9px 0;color:inherit;font:600 17px system-ui;text-align:left}
+button{cursor:pointer}
+button[aria-pressed=true],#send{background:var(--gold);color:#101010}
+button:disabled{opacity:.6}
+small{display:block;margin:16px 0;color:#aaa}
+[hidden]{display:none}
+main{overflow-wrap:anywhere}
+</style>
+<header><span aria-hidden="true">?</span>Plotwist</header>
+<main>
+<section id="plan" hidden>
+<p id="activity"></p><h1 id="venue"></h1><p id="address"></p>
+<a id="directions" rel="noreferrer">Get directions ↗</a>
+<div id="time"></div><div id="quest" hidden></div>
+<h2>Are you coming?</h2>
+<form>
+<button type="button" value="in">I'm in</button>
+<button type="button" value="not_feeling_it">Not feeling this</button>
+<button type="button" value="unavailable">Can't make it</button>
+<div id="identity" hidden><label>Display name<input required maxlength="40" autocomplete="off"></label>
+<button id="send">Send response</button></div>
+</form>
+<small>Only the host sees your name and reply. This browser remembers your reply for this invitation. A different browser may count as another guest.</small>
+</section>
+<p id="notice" role="status">Opening your invitation…</p>
+<button id="retry" hidden>Try again</button>
+</main>
+<script src="/guest.js"></script>
+</html>

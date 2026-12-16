@@ -1,0 +1,52 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { database, localHost } from './database.mjs'
+import { outing, invitation } from './outings.mjs'
+
+test('host ownership, independent browsers, reconfirmation and terminal links',async t => {
+  const db = await database(true)
+  t.after(() => db.close())
+  const id = randomUUID()
+  const other = randomUUID()
+  const host = (data,owner=localHost) => db.transaction(tx=>outing(tx,owner,id,'test',data))
+  const draft = { version:0,status:'proposed',destination:{name:'Park',category:'nature',address:'NY',latitude:40,longitude:-73},timeZone:'America/New_York' }
+  const plan = await host(draft)
+  assert.deepEqual(await host(draft),plan)
+  await assert.rejects(host(null,other),{status:404})
+  const token = plan.path.slice(3)
+  const guest = (who,answer,revision=1,name='Sam') => db.transaction(tx=>invitation(tx,token,who,answer && {revision,name,answer}))
+  await assert.rejects(guest('a','in',1,'  '),{status:400})
+  await assert.rejects(guest('a','yes'),{status:400})
+  await Promise.all([guest('a','in'),guest('b','unavailable')])
+  await guest('a','not_feeling_it')
+  assert.equal((await host()).replies.length,2)
+  assert.equal((await guest('b')).own.answer,'unavailable')
+  assert.equal((await guest('a')).replies,undefined)
+  await db.transaction(async tx=>{
+    await tx.query('set local role authenticated')
+    for (const owner of [other,localHost]) {
+      await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[owner])
+      const { rows } = await tx.query('select * from outing_responses')
+      assert.equal(rows.length,owner===other ? 0 : 2)
+    }
+  })
+  await assert.rejects(db.transaction(async tx=>{
+    await tx.query('set local role anon')
+    await tx.query('select * from guest_sessions')
+  }),{code:'42501'})
+  const confirmed = await host({...plan,status:'confirmed',quest:{id:randomUUID(),text:'Rename today',completed:false}})
+  assert.equal(confirmed.replies.length,2)
+  const revised = await host({...confirmed,status:'proposed',meetingAt:'2027-01-01T12:00:00Z'})
+  assert.equal(revised.path,plan.path)
+  assert.equal(revised.previousCount,2)
+  assert.equal(revised.replies.length,0)
+  await assert.rejects(guest('b','in'),{status:409})
+  await guest('a','in',2)
+  const final = await host({...revised,status:'confirmed'})
+  const done = await host({...final,status:'completed',quest:{...final.quest,completed:true}})
+  assert.ok(done.completedAt)
+  await assert.rejects(host({...done,status:'proposed'}),{status:409})
+  assert.equal((await guest('a')).status,'completed')
+  await assert.rejects(guest('a','in',2),{status:410})
+})
