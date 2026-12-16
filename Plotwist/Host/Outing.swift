@@ -101,6 +101,9 @@ struct Outing: Codable, Identifiable {
         case .cancel:
             next.status = .cancelled
         case .quest(let quest):
+            if let quest, quest.id != self.quest?.id {
+                guard status == .confirmed, self.quest?.completed != false, !quest.completed else { return nil }
+            }
             next.quest = quest
         case .reschedule(let time):
             next.meetingAt = time

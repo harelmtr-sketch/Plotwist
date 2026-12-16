@@ -158,9 +158,7 @@ struct MysteryDoor: View {
 }
 
 struct KeyHat: View {
-    var drawing: Bool
-    var drawn = false
-    var pulling = false
+    let pulling: Bool
     var body: some View {
         GeometryReader { box in
             let unit = box.size.width / 240
@@ -171,13 +169,12 @@ struct KeyHat: View {
                         .offset(y: -102 * unit)
                 }
                 Image("hat-rear-opening").resizable()
-                ForEach(drawn ? 1..<3 : 0..<3, id: \.self) { i in
+                ForEach(0..<3, id: \.self) { i in
                     Image(["key-a", "key-b", "key-c"][i]).resizable()
                         .frame(width: 44 * unit, height: 112 * unit)
                         .scaleEffect(pulling && i == 0 ? 1.6 : 1, anchor: .bottom)
                         .rotationEffect(.degrees(pulling && i == 0 ? -11 : [-18, 3, 20][i]), anchor: UnitPoint(x: 0.5, y: 80 / 112))
-                        .offset(x: [66, 98, 130][i] * unit, y: ([16, 4, 14][i] + (drawn ? 30 : 0)) * unit)
-                        .offset(y: drawing && i == 1 ? -88 * unit : 0)
+                        .offset(x: [66, 98, 130][i] * unit, y: [16, 4, 14][i] * unit)
                         .offset(y: pulling && i == 0 ? -10 * unit : 0)
                 }
                 Image("hat-base-front").resizable()
@@ -191,41 +188,5 @@ struct KeyHat: View {
             }
         }
         .aspectRatio(240 / 250, contentMode: .fit).accessibilityHidden(true)
-    }
-}
-
-struct PaperTag: View {
-    var text: String
-    var compact = false
-    var mystery = false
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if compact { Text("Side quest").font(.caption) }
-            Text(text).font(compact ? .headline : .title2.bold()).fixedSize(horizontal: false, vertical: true)
-        }
-        .multilineTextAlignment(.leading)
-        .opacity(mystery ? 0 : 1)
-        .foregroundStyle(Color.canvas)
-        .padding(.horizontal, compact ? 36 : 24)
-        .padding(.vertical, compact ? 16 : 36)
-        .frame(maxWidth: .infinity, minHeight: compact ? 88 : 200, alignment: .leading)
-        .background {
-            if compact {
-                GeometryReader { box in
-                    Path { p in
-                        let w = box.size.width
-                        let h = box.size.height
-                        p.addLines([
-                            CGPoint(x: 18, y: 0), CGPoint(x: w, y: 0), CGPoint(x: w, y: h), CGPoint(x: 18, y: h),
-                            CGPoint(x: 0, y: h - 18), CGPoint(x: 0, y: 18),
-                        ])
-                        p.closeSubpath()
-                    }.fill(Color.paper)
-                    Circle().fill(Color.canvas).frame(width: 7, height: 7).position(x: 16, y: box.size.height / 2)
-                }
-            } else {
-                Image(mystery ? "tag-front-mystery" : "tag-back-text").resizable()
-            }
-        }
     }
 }

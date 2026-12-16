@@ -112,7 +112,6 @@ struct PlanView: View {
                 }
                 Button("Reveal another destination") { store.search(reducedMotion: reduced) }
                 Button("Edit meeting time") { editTime() }
-                if plan.quest?.completed != true { Button("Edit quest") { store.questSheet = true } }
                 Button("Preferences") { store.preferences = true }
                 Button(plan.status == .draft ? "Discard draft" : "Cancel outing", role: .destructive) {
                     cancelling = true
@@ -165,26 +164,10 @@ struct PlanView: View {
             attendance
         }
         if let quest = plan.quest {
-            Button {
-                store.questSheet = true
-            } label: {
-                if plan.status == .draft {
-                    PaperTag(text: quest.text, compact: true)
-                } else {
-                    HStack(spacing: 12) {
-                        Image(systemName: quest.completed ? "checkmark.circle" : "key.horizontal")
-                        Text(quest.text).lineLimit(2)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                    }.foregroundStyle(.white).frame(minHeight: 44)
-                }
-            }.multilineTextAlignment(.leading).disabled(quest.completed)
-            if plan.status == .draft && !quest.completed {
-                Button("Edit quest") { store.questSheet = true }.frame(minHeight: 44)
+            Button { store.tab = .quests } label: {
+                Label(quest.text, systemImage: quest.completed ? "checkmark.circle" : "key.horizontal")
+                    .multilineTextAlignment(.leading).frame(minHeight: 44)
             }
-        } else {
-            Button("Add a side quest", systemImage: "key.horizontal") { store.questSheet = true }.frame(
-                minHeight: 44)
         }
         Spacer(minLength: 8)
         if store.saving { ProgressView().frame(maxWidth: .infinity) }

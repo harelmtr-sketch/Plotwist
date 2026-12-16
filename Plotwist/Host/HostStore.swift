@@ -10,6 +10,8 @@ struct Journal: Codable {
     var standalone: Quest?
     var keys: [Souvenir] = []
 
+    var canDrawQuest: Bool { plan?.status == .confirmed && active == nil }
+
     var active: Quest? {
         if let quest = plan?.quest, !quest.completed { return quest }
         return standalone
@@ -69,8 +71,6 @@ final class HostStore {
     var link: URL?
     var error: String?
     var needsLocation = false
-    var questSheet = false
-    var offerQuest = false
     var preferences = false
     var quickPanel = false
     var sharing = false
@@ -100,7 +100,6 @@ final class HostStore {
         let filters = journal.filters
         needsLocation = false
         completedNotice = false
-        offerQuest = false
         phase = .finding
         error = nil
         searchTask = Task {
@@ -126,7 +125,6 @@ final class HostStore {
                     phase = .popping
                     try await Task.sleep(for: .milliseconds(440))
                 }
-                offerQuest = journal.plan == nil && journal.active == nil
             } catch {
                 guard generation == requestID else { return }
                 needsLocation = (error as? HostFailure) == .location
@@ -155,7 +153,6 @@ final class HostStore {
 
     func dismissCandidate() {
         guard !saving, phase == .idle else { return }
-        offerQuest = false
         journal.candidate = nil
         error = nil
         needsLocation = false
@@ -171,15 +168,13 @@ final class HostStore {
         return true
     }
 
-    func accept(quest: Quest? = nil) async {
+    func accept() async {
         guard let candidate = journal.candidate, !saving else { return }
-        if quest != nil && (journal.active != nil || journal.plan != nil) { return }
-        offerQuest = false
         if journal.plan != nil {
             guard await apply(.replace(candidate)) else { return }
         } else {
             journal.plan = Outing(
-                destination: candidate.destination, timeZone: candidate.timeZone, quest: quest, partySize: journal.filters.headcount)
+                destination: candidate.destination, timeZone: candidate.timeZone, partySize: journal.filters.headcount)
         }
         journal.candidate = nil
         error = nil
@@ -262,11 +257,11 @@ final class HostStore {
         if let quest {
             if quest.completed {
                 guard journal.active?.id == quest.id else { return false }
-            } else if journal.active != nil {
+            } else if !journal.canDrawQuest {
                 return false
             }
         }
-        if journal.standalone != nil || journal.plan == nil {
+        if journal.standalone != nil {
             if let quest, quest.completed {
                 journal.keys.insert(Souvenir(quest: quest, venue: nil, date: .now), at: 0)
                 journal.standalone = nil

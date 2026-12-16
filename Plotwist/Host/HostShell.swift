@@ -2,7 +2,6 @@ import SwiftUI
 
 struct HostShell: View {
     @State private var store = HostStore()
-    @State private var questSize = PresentationDetent.medium
     @Environment(\.scenePhase) private var scene
 
     var body: some View {
@@ -10,11 +9,6 @@ struct HostShell: View {
             .background(Color.canvas.ignoresSafeArea())
             .overlay(alignment: .bottom) { CandidatePresentation() }
             .sheet(isPresented: $store.preferences) { FilterSheet(filters: store.journal.filters) }
-            .sheet(isPresented: $store.questSheet) {
-                NavigationStack { QuestView(embedded: true, expand: { questSize = .large }) }
-                    .presentationDetents([.medium, .large], selection: $questSize).presentationDragIndicator(.visible)
-                    .onAppear { questSize = store.journal.active == nil ? .medium : .large }
-            }
             .sheet(isPresented: $store.sharing) {
                 if let url = store.link { SharePanel(url: url) }
             }
@@ -49,7 +43,7 @@ struct HostShell: View {
             switch tab {
             case .history: Journey()
             case .reveal: Reveal()
-            case .quests: QuestView(embedded: false)
+            case .quests: QuestView()
             }
         }
     }

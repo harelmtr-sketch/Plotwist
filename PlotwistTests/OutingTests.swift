@@ -70,7 +70,7 @@ extension OutingTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = HostStore(defaults: defaults)
         let quest = Quest(text: "Guess a song")
-        _ = await store.setQuest(quest)
+        store.journal.standalone = quest
         var done = quest
         done.completed = true
         _ = await store.setQuest(done)
@@ -88,7 +88,7 @@ extension OutingTests {
         let second = QuestDeck.draw(for: .bowling, avoiding: [first])
         #expect(first != second)
         let fallback = QuestDeck.draw(for: .bowling, avoiding: [first, second])
-        #expect(QuestDeck.general.contains(fallback))
+        #expect(QuestDeck.general.contains { fallback == "One person has to " + $0 + "." })
     }
 }
 
@@ -99,7 +99,7 @@ extension OutingTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = HostStore(defaults: defaults)
         var quest = Quest(text: "Name the outing")
-        _ = await store.setQuest(quest)
+        store.journal.standalone = quest
         let replaced = await store.setQuest(Quest(text: "Another challenge"))
         #expect(!replaced)
         quest.completed = true
@@ -217,7 +217,7 @@ extension OutingTests {
 }
 
 extension OutingTests {
-    @MainActor @Test func questOfferLeavesCandidateUntilAcceptedAndFailedShareKeepsDraft() async throws {
+    @MainActor @Test func revealStaysOnCandidateAndFailedShareKeepsQuestFreeDraft() async throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -226,15 +226,12 @@ extension OutingTests {
         store.search(reducedMotion: true)
         while store.phase != .idle { await Task.yield() }
         let place = try #require(store.journal.candidate?.destination)
-        #expect(store.offerQuest)
         #expect(store.journal.plan == nil)
-        store.offerQuest = false
         #expect(store.journal.candidate?.destination == place)
         await store.sharePlan()
         #expect(!store.sharing)
-        let quest = Quest(text: "Ask a regular what to order.")
-        await store.accept(quest: quest)
-        #expect(!store.questSheet)
+        await store.accept()
+        #expect(!store.journal.canDrawQuest)
         #expect(store.journal.candidate == nil)
         await store.sharePlan()
         #expect(!store.sharing)
@@ -242,10 +239,10 @@ extension OutingTests {
         let restored = HostStore(defaults: defaults)
         #expect(restored.journal.plan?.status == .draft)
         #expect(restored.journal.plan?.destination == place)
-        #expect(restored.journal.active == quest)
+        #expect(restored.journal.active == nil)
     }
 
-    @MainActor @Test func existingQuestSuppressesOfferAndCannotBeOverwritten() async throws {
+    @MainActor @Test func existingQuestCannotBeOverwritten() async throws {
         let suite = UUID().uuidString
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -255,24 +252,59 @@ extension OutingTests {
         store.journal.filters.area = Area(name: "Midtown", latitude: 40.75, longitude: -73.98)
         store.search(reducedMotion: true)
         while store.phase != .idle { await Task.yield() }
-        #expect(!store.offerQuest)
-        await store.accept(quest: Quest(text: "Another quest"))
-        #expect(store.journal.plan == nil)
+        let replaced = await store.setQuest(Quest(text: "Another quest"))
+        #expect(!replaced)
         await store.accept()
         #expect(store.journal.active == existing)
-        #expect(!store.questSheet)
     }
 
-    @MainActor @Test func everyOutingHasDistinctSocialDrawsAndSoloSkipsAssignment() throws {
+    @MainActor @Test func onlyConfirmedOutingsCanDrawAndPinOneQuest() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = HostStore(defaults: defaults, service: UnavailableInvitations())
+        let quest = Quest(text: "One person has to meet a local.")
+        #expect(store.journal.keys.isEmpty)
+        let standalone = await store.setQuest(quest)
+        #expect(!standalone)
+        let draft = Outing(destination: park, timeZone: "UTC")
+        let proposal = try #require(draft.applying(.publish))
+        for plan in [draft, proposal] {
+            store.journal.plan = plan
+            #expect(!store.journal.canDrawQuest)
+            #expect(plan.applying(.quest(quest)) == nil)
+        }
+        let locked = try #require(proposal.applying(.confirm))
+        store.journal.plan = locked
+        #expect(store.journal.canDrawQuest)
+        let failed = await store.setQuest(quest)
+        #expect(!failed)
+        #expect(store.journal.active == nil)
+        let pinned = try #require(locked.applying(.quest(quest)))
+        store.journal.receive(pinned)
+        #expect(!store.journal.canDrawQuest)
+        #expect(pinned.applying(.quest(Quest(text: "Second"))) == nil)
+        #expect(HostStore(defaults: defaults).journal.active == quest)
+        var done = quest
+        done.completed = true
+        store.journal.receive(try #require(pinned.applying(.quest(done))))
+        #expect(store.journal.keys.map(\.id) == [quest.id])
+        #expect(store.journal.canDrawQuest)
+        store.journal.receive(try #require(locked.applying(.reschedule(.now))))
+        #expect(!store.journal.canDrawQuest)
+    }
+
+    @MainActor @Test func eachCategoryHasShortDistinctDaresWithoutPlayerLabels() throws {
         for kind in Activity.Kind.outings {
             let deck = try #require(QuestDeck.themed[kind])
-            let solo = QuestDeck.draw(for: kind, avoiding: [], partySize: 1)
-            #expect(deck.contains(solo))
-            let group = QuestDeck.draw(for: kind, avoiding: [solo], partySize: 4)
-            #expect(group.contains(" • "))
-            #expect(!group.hasSuffix(solo))
-            let next = QuestDeck.draw(for: kind, avoiding: [group], partySize: 1)
-            #expect(next == solo)
+            var seen = Set<String>()
+            for _ in deck {
+                let text = QuestDeck.draw(for: kind, avoiding: seen)
+                #expect(deck.contains { text == "One person has to " + $0 + "." })
+                #expect(text.count <= 64)
+                #expect(!text.contains("•"))
+                #expect(seen.insert(text).inserted)
+            }
         }
     }
 }

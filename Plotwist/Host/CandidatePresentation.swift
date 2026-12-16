@@ -31,7 +31,6 @@ struct CandidatePresentation: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var change = false
     @State private var invite = false
-    @State private var showingHat = false
     @GestureState private var drag: CGFloat = 0
 
     private var visible: Bool {
@@ -70,25 +69,8 @@ struct CandidatePresentation: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
                 }
                 .transition(reduced ? .opacity : .move(edge: .bottom))
-                .accessibilityHidden(showingHat)
-                .allowsHitTesting(!showingHat)
-                .task(id: store.offerQuest) {
-                    guard store.offerQuest else { return }
-                    do { try await Task.sleep(for: .milliseconds(1050)) } catch { return }
-                    guard store.offerQuest, !invite, !change, drag == 0 else { return }
-                    withAnimation(.easeOut(duration: reduced ? 0.12 : 0.34)) { showingHat = true }
-                }
-                .onDisappear { showingHat = false }
                 .accessibilityAddTraits(.isModal)
                 .accessibilityAction(.escape) { store.dismissCandidate() }
-                if showingHat {
-                    QuestMoment(kind: candidate.destination.category) {
-                        store.offerQuest = false
-                        withAnimation(.easeOut(duration: 0.13)) { showingHat = false }
-                    }
-                    .transition(.opacity)
-                    .zIndex(1)
-                }
             }
         }
         .animation(reduced ? .linear(duration: 0.1) : .easeInOut(duration: visible ? 0.28 : 0.18), value: visible)
