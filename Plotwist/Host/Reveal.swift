@@ -105,6 +105,29 @@ struct Reveal: View {
     }
 }
 
+/// The source follows the widening gap, while the far edge fans out on the floor.
+private struct FloorSpill: Shape {
+    var opening: CGFloat
+
+    var animatableData: CGFloat {
+        get { opening }
+        set { opening = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let center = rect.midX + rect.width * 0.245 * (1 - opening)
+        let source = rect.width * (0.022 + 0.247 * opening)
+        let base = rect.width * (0.25 + 0.19 * opening)
+        var path = Path()
+        path.addLines([
+            CGPoint(x: center - source, y: rect.minY), CGPoint(x: center + source, y: rect.minY),
+            CGPoint(x: center + base, y: rect.maxY), CGPoint(x: center - base, y: rect.maxY)
+        ])
+        path.closeSubpath()
+        return path
+    }
+}
+
 struct DoorLight: View {
     let phase: HostStore.Phase
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -129,19 +152,9 @@ struct DoorLight: View {
                 LinearGradient(colors: [.floorLight, .floorLight.opacity(0.45), .clear],
                                startPoint: .top, endPoint: .bottom)
                     .frame(width: w * 1.6, height: reach)
-                    .mask {
-                        Path { path in
-                            let edge = w * 0.09
-                            path.addLines([
-                                CGPoint(x: w * 0.37, y: 0), CGPoint(x: w * 1.23, y: 0),
-                                CGPoint(x: w * 1.6 - edge, y: reach), CGPoint(x: edge, y: reach),
-                            ])
-                            path.closeSubpath()
-                        }
-                    }
-                    .blur(radius: w * 0.015)
-                    .scaleEffect(x: ajar ? 0.09 : 1, y: 1, anchor: .top)
-                    .position(x: ajar ? w * 0.89 : w / 2, y: sill + reach / 2)
+                    .mask { FloorSpill(opening: ajar ? 0 : 1) }
+                    .blur(radius: w * 0.012)
+                    .position(x: w / 2, y: sill + reach / 2)
                 Ellipse()
                     .fill(.ellipticalGradient(colors: [.floorLight, .clear]))
                     .frame(width: w * settings.spread * 0.8, height: h * 0.17)
