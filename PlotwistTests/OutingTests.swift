@@ -46,3 +46,47 @@ struct OutingTests {
         #expect(Filters(minutes: 60, transport: .walk).radius == 5000)
     }
 }
+
+extension OutingTests {
+    @Test func completionAndCancellationHaveDistinctEffects() {
+        var journal = Journal()
+        var plan = Outing(status: .cancelled, destination: park, timeZone: "UTC")
+        journal.receive(plan)
+        #expect(journal.history.isEmpty)
+        #expect(journal.keys.isEmpty)
+        plan = Outing(status: .completed, destination: park, timeZone: "UTC", completedAt: .now,
+                      quest: Quest(text: "Look up", completed: true))
+        journal.receive(plan)
+        journal.receive(plan)
+        #expect(journal.history.map(\.id) == [plan.id])
+        #expect(journal.keys.count == 1)
+        #expect(journal.plan == nil)
+    }
+
+    @MainActor @Test func draftAndStandaloneKeysSurviveRestart() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = HostStore(defaults: defaults)
+        let quest = Quest(text: "Guess a song")
+        _ = await store.setQuest(quest)
+        var done = quest
+        done.completed = true
+        _ = await store.setQuest(done)
+        store.journal.candidate = Candidate(destination: park, distance: 42, timeZone: "UTC")
+        await store.accept()
+        let restored = HostStore(defaults: defaults)
+        #expect(restored.journal.keys.map(\.id) == [quest.id])
+        #expect(restored.journal.history.isEmpty)
+        #expect(restored.journal.plan?.destination == park)
+        #expect(restored.journal.candidate == nil)
+    }
+
+    @Test func contextualDrawsFallBackToGeneral() {
+        let first = QuestDeck.draw(for: .bowling, avoiding: [])
+        let second = QuestDeck.draw(for: .bowling, avoiding: [first])
+        #expect(first != second)
+        let fallback = QuestDeck.draw(for: .bowling, avoiding: [first,second])
+        #expect(QuestDeck.general.contains(fallback))
+    }
+}

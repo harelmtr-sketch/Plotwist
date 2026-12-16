@@ -1,66 +1,33 @@
 # Plotwist
 
-**Three spins. One adventure.**
-
-Plotwist turns “what should we do?” into a three-spin adventure. Spin the wheel, discover a nearby place, and vote on the plan. Start alone or invite friends on their own phones.
-
-## What’s in the app
-
-- An eight-activity wheel with tap and flick gestures, upright emoji, and haptic feedback.
-- A calendar for sample past adventures that preserves today’s session.
-- Native invitation sharing, live crew readiness, and host-only group spins.
-- Photo-backed destination sheets with majority voting, reaction animations, and a three-spin limit.
-
-Nearby search needs a network connection. Plotwist requests location when you spin solo or ready up in a crew. Ready members share a location snapshot until they unready or leave. It uses the ready crew’s midpoint when everyone shares a confirmed city and country and stays within 40 km of the midpoint. Otherwise it searches around the host. If the host location is unavailable, the demo uses Netanya and offers a link to Settings.
-
-Travel time and transport set the straight-line radius, with a 500 m minimum. Walking uses 5 km/h, transit 15 km/h and driving 30 km/h. “Any” uses 30 minutes or driving for the corresponding preference. The budget hints in Preferences describe activities. They don’t filter places.
-
-The calendar history and category photos remain illustrative. Crew data uses the [live Supabase project](supabase/README.md) and anonymous sign-in.
+Reveal a nearby activity, share a browser invitation, and confirm the outing yourself. Only completed outings appear in History. Quests also work independently. The former wheel and crew screens are unreachable from the pilot shell. Their tables and tests remain intact.
 
 ## Run locally
 
-Use macOS with Xcode 26 or later and an iOS 17+ simulator or iPhone. The app is written in Swift 6 and SwiftUI and uses supabase-swift via Swift Package Manager.
+Use Xcode 26, Swift 6 and an iOS 17+ simulator. Open Plotwist.xcodeproj, select Plotwist and run. Set a Simulator location or choose an area at the top of Reveal. Discovery uses real network searches. No fallback city, account, purchase or guest install is required.
 
-1. Open `Plotwist.xcodeproj` and select the **Plotwist** scheme.
-2. Choose a simulator and run, or follow the [first-time iPhone installation guide](#install-on-a-new-iphone).
-3. Tap **Spin** or flick the rim. Vote **Like** or **Dislike** on the destination sheet. Tap a place for external directions. A majority dislike tries another place in the same activity for free. Return to the wheel to spend a spin on a new activity draw.
+For sharing, follow the [local invitation instructions](web/README.md) and add the Debug Simulator launch argument `-LocalInvites`. Normal builds keep a draft when sharing is unavailable. A local invitation is only usable on the same Mac. Do not use this configuration with real guests.
 
-### Install on a new iPhone
+## Configuration
 
-This demo is installed from source through Xcode. You’ll need a Mac with Xcode 26 or later, an Apple Account, and an iPhone running iOS 17 or later.
+Supply these as app Info.plist entries through the build configuration, or as Xcode scheme environment variables for development. Leave missing integrations unset.
 
-1. **Get the project.** On the Mac, clone the repository and open the Xcode project.
+| Name | Value |
+| --- | --- |
+| PLOTWIST_ORIGIN | HTTPS invitation service origin |
+| PLOTWIST_SUPABASE_URL | Matching Supabase HTTPS project URL |
+| PLOTWIST_SUPABASE_KEY | Project publishable key for anonymous sign-in |
+| SENTRY_DSN | iOS project DSN for crash reports and sanitized sync errors |
+| REVENUECAT_IOS_API_KEY | Public Apple SDK key beginning with appl_ |
 
-   ```sh
-   git clone https://github.com/harelmtr-sketch/Plotwist.git
-   cd Plotwist
-   open Plotwist.xcodeproj
-   ```
+No paywall, products or entitlements are required. Keep server credentials out of the target. Decide on consent, telemetry, privacy disclosures and symbol upload before enabling reporting.
 
-2. **Set up signing.** Add your Apple Account in **Xcode → Settings → Apple Accounts**. Open the **Plotwist** app target, select **Signing & Capabilities**, enable **Automatically manage signing**, and choose your **Personal Team** or development team. If Xcode says `com.plotwist.app` is unavailable for your team, set a unique bundle identifier such as `com.yourname.plotwist` in your local checkout. [Apple’s Xcode device guide](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
-3. **Pair the iPhone.** Unlock it, connect it to the Mac with a data-capable USB cable, and approve the trust prompt on the iPhone if it appears. Select the iPhone as the run destination beside the **Plotwist** scheme. If it’s missing, open Xcode’s device manager from the **Window** menu and finish pairing.
-4. **Enable Developer Mode.** On the iPhone, go to **Settings → Privacy & Security → Developer Mode**, turn it on, then restart. After the restart, unlock the phone and confirm that you want Developer Mode enabled. If the setting is missing, start pairing in Xcode first. [Apple’s Developer Mode guide](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
-5. **Install and open.** Keep the iPhone connected and unlocked, then press **⌘R** in Xcode. The first run may take longer while Xcode prepares the device. Once Xcode finishes, open **Plotwist** from the Home Screen or App Library whenever you want to run the demo.
+## Pilot decisions
 
-### Try a group session
-
-1. Open **Invite friends**, enter a display name and crew name, and choose **Create crew**. Share the code. Friends choose **Join crew** and enter their names and the code.
-2. Return to the wheel and tap **I’m ready** on each device. Allow location while using the app. Only the host can spin when everyone is ready.
-3. Vote on the destination from each phone. Keep the host online to resolve votes. A strict dislike majority replaces the candidate immediately. Approval requires all votes and a strict like majority. A tie or an exhausted category returns to the wheel if spins remain.
-4. Each available activity has equal odds. Each suggestion comes from its five nearest eligible places. The device remembers disliked places and skips approved places for 30 days.
-
-### Debug crews
-
-In a Debug build, choose **Create local debug crew** and choose **Invite a debug guest**. Select a preset or enter decimal latitude and longitude. The optional offset moves the guest up to 3 km. The host uses the device location. The wheel and destination show the origin decision in Debug builds.
-
-To seed three ready guests and a ready host, run the following with an installed Debug build and one booted simulator.
-
-```sh
-xcrun simctl location booted set 35.6812,139.7671
-xcrun simctl launch --terminate-running-process booted com.plotwist.app -PlotwistDebugCrew tokyo:4
-```
-
-The count includes the host and supports 2–12 members. The same value also works in the `PlotwistDebugCrew` environment variable. Preset IDs are `telaviv`, `netanya`, `newyork`, `london`, `paris`, `tokyo`, `saopaulo`, `sydney`, `berlin` and `zichron`. Change only the host location to test mixed cities.
+- The dark-only shell uses an isolated material capsule in GlassTabs. A future iOS 26 branch can use native glass effects for adaptive highlights, refraction and touch response. The minimum deployment target stays at 17.
+- MysteryDoor and KeyHat use replaceable layers. CategoryArt uses system symbols. The door opens for 0.72 seconds after a result arrives. Reduce Motion cuts directly to the result. Quest draws use a short key lift and tag transition.
+- Travel time sets an approximate radius at 5, 15 or 30 km/h for walking, transit or driving. Any uses driving. Distance is straight-line. The picker draws an eligible category, then one of its nearest five matches. A free-activity preference prioritizes parks and beaches without claiming a venue price.
+- Venue names follow the provider. The meeting zone uses venue metadata when available and the device zone otherwise. Guests never receive the search origin. Host state and standalone keys are cached on-device. Active plans refresh every four seconds while foregrounded. There is no cross-device restoration or account recovery UI.
 
 ## Checks
 
@@ -71,7 +38,7 @@ xcodebuild -project Plotwist.xcodeproj -scheme Plotwist \
   -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
-The tests cover 144 wheel landings, readiness and voting, the spin limit, origin selection, radius, category fairness, candidate filtering and local history. They use local fixtures and do not require location access or live searches.
+The suite covers outing transitions, quest eligibility, persistence, place selection and legacy behavior. Enable the disabled Midtown provider probe in PlotwistTests/Probe.swift only for live diagnostics. Run npm test in web for database and RSVP tests.
 
 ## Product documentation
 
