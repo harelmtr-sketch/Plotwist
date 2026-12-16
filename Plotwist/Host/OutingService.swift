@@ -23,12 +23,13 @@ protocol OutingService {
 }
 
 @MainActor
-struct InvitationService: OutingService {
+final class InvitationService: OutingService {
+    private var authClient: SupabaseClient?
     static var local: Bool {
         #if DEBUG && targetEnvironment(simulator)
-        ProcessInfo.processInfo.arguments.contains("-LocalInvites")
+            ProcessInfo.processInfo.arguments.contains("-LocalInvites")
         #else
-        false
+            false
         #endif
     }
 
@@ -36,14 +37,14 @@ struct InvitationService: OutingService {
         let base: URL
         let bearer: String
         #if DEBUG && targetEnvironment(simulator)
-        if Self.local {
-            base = URL(string: "http://127.0.0.1:8787")!
-            bearer = "simulator"
-        } else {
-            (base, bearer) = try await credentials()
-        }
+            if Self.local {
+                base = URL(string: "http://127.0.0.1:8787")!
+                bearer = "simulator"
+            } else {
+                (base, bearer) = try await credentials()
+            }
         #else
-        (base, bearer) = try await credentials()
+            (base, bearer) = try await credentials()
         #endif
         var request = URLRequest(url: base.appending(path: "api/outings/\(id.uuidString)"), timeoutInterval: 12)
         request.httpMethod = method
@@ -51,7 +52,9 @@ struct InvitationService: OutingService {
         if let plan {
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601
-            request.httpBody = try encoder.encode(plan)
+            var payload = plan
+            payload.replies = []
+            request.httpBody = try encoder.encode(payload)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -64,10 +67,12 @@ struct InvitationService: OutingService {
 
     private func credentials() async throws -> (URL, String) {
         guard let origin = BuildSettings.value("PLOTWIST_ORIGIN"), let base = URL(string: origin),
-              base.scheme == "https", base.host != nil,
-              let project = BuildSettings.value("PLOTWIST_SUPABASE_URL"), let url = URL(string: project),
-              url.scheme == "https", let key = BuildSettings.value("PLOTWIST_SUPABASE_KEY") else { throw HostFailure.disabled }
-        let client = SupabaseClient(supabaseURL: url, supabaseKey: key)
+            base.scheme == "https", base.host != nil,
+            let project = BuildSettings.value("PLOTWIST_SUPABASE_URL"), let url = URL(string: project),
+            url.scheme == "https", let key = BuildSettings.value("PLOTWIST_SUPABASE_KEY")
+        else { throw HostFailure.disabled }
+        let client = authClient ?? SupabaseClient(supabaseURL: url, supabaseKey: key)
+        authClient = client
         if client.auth.currentSession == nil { _ = try await client.auth.signInAnonymously() }
         return (base, try await client.auth.session.accessToken)
     }

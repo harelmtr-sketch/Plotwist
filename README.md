@@ -24,8 +24,8 @@ No paywall, products or entitlements are required. Keep server credentials out o
 
 ## Pilot decisions
 
-- The dark-only shell uses an isolated material capsule in GlassTabs. A future iOS 26 branch can use native glass effects for adaptive highlights, refraction and touch response. The minimum deployment target stays at 17.
-- MysteryDoor and KeyHat use replaceable layers. CategoryArt uses system symbols. The door opens for 0.72 seconds after a result arrives. Reduce Motion cuts directly to the result. Quest draws use a short key lift and tag transition.
+- The dark-only shell uses plain tabs. Set glass in HostTabs to true to try the translucent capsule. A future iOS 26 branch can use native glass effects for adaptive highlights, refraction and touch response. The minimum deployment target stays at 17.
+- Replace the transparent 3× layers in Plotwist/HostArt.xcassets without changing their artboards. MysteryDoor retains the frame and swings the leaf around x=16. KeyHat positions each key separately. CategoryArt uses the supplied bowling image and system symbols for other activities. The door opens for 0.72 seconds after a result arrives. Reduce Motion cuts directly to the result. Quest draws use a short key lift and tag transition.
 - Travel time sets an approximate radius at 5, 15 or 30 km/h for walking, transit or driving. Any uses driving. Distance is straight-line. The picker draws an eligible category, then one of its nearest five matches. A free-activity preference prioritizes parks and beaches without claiming a venue price.
 - Venue names follow the provider. The meeting zone uses venue metadata when available and the device zone otherwise. Guests never receive the search origin. Host state and standalone keys are cached on-device. Active plans refresh every four seconds while foregrounded. There is no cross-device restoration or account recovery UI.
 

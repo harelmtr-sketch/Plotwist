@@ -17,11 +17,14 @@ struct Journal: Codable {
 
     mutating func receive(_ updated: Outing) {
         if let quest = updated.quest, quest.completed, !keys.contains(where: { $0.id == quest.id }) {
-            keys.insert(Souvenir(quest: quest, venue: updated.destination.name, date: updated.completedAt ?? .now), at: 0)
+            keys.insert(
+                Souvenir(quest: quest, venue: updated.destination.name, date: updated.completedAt ?? .now), at: 0)
         }
         if updated.status.terminal {
             if updated.status == .completed, !history.contains(where: { $0.id == updated.id }) {
-                history.insert(updated, at: 0)
+                var memory = updated
+                memory.replies = []
+                history.insert(memory, at: 0)
             }
             plan = nil
             candidate = nil
@@ -46,8 +49,9 @@ final class HostStore {
     private var reading = false
     var journal: Journal {
         didSet {
-            do { defaults.set(try JSONEncoder().encode(journal), forKey: key) }
-            catch { self.error = "Couldn’t save your changes on this device." }
+            do { defaults.set(try JSONEncoder().encode(journal), forKey: key) } catch {
+                self.error = "Couldn’t save your changes on this device."
+            }
         }
     }
     var tab = Tab.reveal
@@ -56,12 +60,16 @@ final class HostStore {
     var offline = false
     var link: URL?
     var error: String?
+    var needsLocation = false
     var questSheet = false
     var preferences = false
     var sharing = false
+    var completedNotice = false
 
-    init(defaults: UserDefaults = .standard, service: any OutingService = InvitationService(),
-         places: any PlaceSearching = PlaceSearch()) {
+    init(
+        defaults: UserDefaults = .standard, service: any OutingService = InvitationService(),
+        places: any PlaceSearching = PlaceSearch()
+    ) {
         self.defaults = defaults
         self.service = service
         self.places = places
@@ -80,6 +88,8 @@ final class HostStore {
         let requestID = UUID()
         generation = requestID
         let filters = journal.filters
+        needsLocation = false
+        completedNotice = false
         phase = .finding
         error = nil
         searchTask = Task {
@@ -87,9 +97,13 @@ final class HostStore {
             do {
                 let location = HostLocation()
                 let point: CLLocationCoordinate2D
-                if let area = filters.area { point = area.point }
-                else if let current = await location.coordinate() { point = current }
-                else { throw HostFailure.location }
+                if let area = filters.area {
+                    point = area.point
+                } else if let current = await location.coordinate() {
+                    point = current
+                } else {
+                    throw HostFailure.location
+                }
                 try Task.checkCancellation()
                 let results = try await places.search(around: point, radius: filters.radius)
                 guard generation == requestID else { return }
@@ -101,7 +115,10 @@ final class HostStore {
                 try await Task.sleep(for: .milliseconds(reducedMotion ? 100 : 750))
             } catch {
                 guard generation == requestID else { return }
-                self.error = (error as? HostFailure)?.errorDescription ?? "Couldn’t find a place. Check your connection and retry."
+                needsLocation = (error as? HostFailure) == .location
+                self.error =
+                    (error as? HostFailure)?.errorDescription
+                    ?? "Couldn’t find a place. Check your connection and retry."
             }
         }
     }
@@ -141,7 +158,9 @@ final class HostStore {
     private func receive(_ plan: Outing, _ url: URL) {
         offline = false
         link = plan.status.terminal ? nil : url
-        if plan.status == .completed { PlaceHistory(defaults: defaults).visit(plan.destination.place.id) }
+        if plan.status == .completed {
+            completedNotice = true; PlaceHistory(defaults: defaults).visit(plan.destination.place.id)
+        }
         journal.receive(plan)
     }
 
@@ -157,6 +176,10 @@ final class HostStore {
         do {
             let (plan, url) = try await service.read(old.id)
             guard !saving, journal.plan?.id == old.id, journal.plan?.version == old.version else { return }
+            if plan.version != old.version {
+                journal.candidate = nil
+                error = nil
+            }
             receive(plan, url)
         } catch {
             if journal.plan?.id == old.id { offline = true }
@@ -175,11 +198,20 @@ final class HostStore {
 
     func setQuest(_ quest: Quest?) async -> Bool {
         guard !saving else { return false }
+        if let quest {
+            if quest.completed {
+                guard journal.active?.id == quest.id else { return false }
+            } else if journal.active != nil {
+                return false
+            }
+        }
         if journal.standalone != nil || journal.plan == nil {
             if let quest, quest.completed {
                 journal.keys.insert(Souvenir(quest: quest, venue: nil, date: .now), at: 0)
                 journal.standalone = nil
-            } else { journal.standalone = quest }
+            } else {
+                journal.standalone = quest
+            }
             return true
         }
         return await apply(.quest(quest))

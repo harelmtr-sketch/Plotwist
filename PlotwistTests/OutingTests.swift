@@ -39,10 +39,10 @@ struct OutingTests {
     @MainActor @Test func rerollsExcludeEveryShownPlaceAcrossCategories() throws {
         let a = Place(name: "A", point: park.point, distance: 20)
         let b = Place(name: "B", point: park.point, distance: 30)
-        let results = [[a,b],[a]]
+        let results = [[a, b], [a]]
         let filters = Filters()
         #expect(filters.pick(results, excluding: [a.id])?.destination.name == "B")
-        #expect(filters.pick(results, excluding: [a.id,b.id]) == nil)
+        #expect(filters.pick(results, excluding: [a.id, b.id]) == nil)
         #expect(Filters(minutes: 60, transport: .walk).radius == 5000)
     }
 }
@@ -54,8 +54,9 @@ extension OutingTests {
         journal.receive(plan)
         #expect(journal.history.isEmpty)
         #expect(journal.keys.isEmpty)
-        plan = Outing(status: .completed, destination: park, timeZone: "UTC", completedAt: .now,
-                      quest: Quest(text: "Look up", completed: true))
+        plan = Outing(
+            status: .completed, destination: park, timeZone: "UTC", completedAt: .now,
+            quest: Quest(text: "Look up", completed: true))
         journal.receive(plan)
         journal.receive(plan)
         #expect(journal.history.map(\.id) == [plan.id])
@@ -86,7 +87,54 @@ extension OutingTests {
         let first = QuestDeck.draw(for: .bowling, avoiding: [])
         let second = QuestDeck.draw(for: .bowling, avoiding: [first])
         #expect(first != second)
-        let fallback = QuestDeck.draw(for: .bowling, avoiding: [first,second])
+        let fallback = QuestDeck.draw(for: .bowling, avoiding: [first, second])
         #expect(QuestDeck.general.contains(fallback))
+    }
+}
+
+extension OutingTests {
+    @MainActor @Test func duplicateCompletionDoesNotCreateAnotherKey() async {
+        let suite = UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = HostStore(defaults: defaults)
+        var quest = Quest(text: "Name the outing")
+        _ = await store.setQuest(quest)
+        let replaced = await store.setQuest(Quest(text: "Another challenge"))
+        #expect(!replaced)
+        quest.completed = true
+        _ = await store.setQuest(quest)
+        _ = await store.setQuest(quest)
+        #expect(store.journal.keys.count == 1)
+        #expect(store.journal.active == nil)
+    }
+}
+
+@MainActor
+private struct UnavailableInvitations: OutingService {
+    func read(_ id: UUID) async throws -> (Outing, URL) { throw HostFailure.unavailable }
+    func save(_ plan: Outing) async throws -> (Outing, URL) { throw HostFailure.unavailable }
+    func delete(_ id: UUID) async throws { throw HostFailure.unavailable }
+}
+
+extension OutingTests {
+    @MainActor @Test func failedPublishAndCompletionKeepLastAcknowledgedState() async {
+        let suite = UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = HostStore(defaults: defaults, service: UnavailableInvitations())
+        store.journal.plan = Outing(destination: park, timeZone: "UTC")
+        let published = await store.apply(.publish)
+        #expect(!published)
+        #expect(store.link == nil)
+        #expect(store.journal.plan?.status == .draft)
+        #expect(store.error != nil)
+        store.journal.plan = Outing(status: .confirmed, version: 2, revision: 1, destination: park, timeZone: "UTC")
+        let completed = await store.apply(.complete(questDone: false))
+        #expect(!completed)
+        #expect(store.journal.plan?.status == .confirmed)
+        #expect(store.journal.history.isEmpty)
+        await store.refresh()
+        #expect(store.offline)
     }
 }

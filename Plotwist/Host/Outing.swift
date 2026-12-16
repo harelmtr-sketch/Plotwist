@@ -100,7 +100,9 @@ struct Outing: Codable, Identifiable {
             next.timeZone = candidate.timeZone
             next.quest = nil
         }
-        if status != .draft && (destination != next.destination || meetingAt != next.meetingAt || timeZone != next.timeZone) {
+        if status != .draft
+            && (destination != next.destination || meetingAt != next.meetingAt || timeZone != next.timeZone)
+        {
             next.revision += 1
             next.status = .proposed
             next.replies = []
@@ -134,9 +136,12 @@ struct Filters: Codable {
         var rng = SystemRandomNumberGenerator()
         let free = eligible.indices.filter { !eligible[$0].isEmpty && Activity.wheel[$0].id.budgetHint == .free }
         guard let index = (preferFree ? free.randomElement() : nil) ?? PlacePicker.category(in: eligible, using: &rng),
-              let place = PlacePicker.candidate(from: eligible[index], using: &rng) else { return nil }
-        let destination = Destination(category: Activity.wheel[index].id, name: place.name, address: place.address,
-                                      latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)
-        return Candidate(destination: destination, distance: place.distance, timeZone: (place.timeZone ?? .current).identifier)
+            let place = PlacePicker.candidate(from: eligible[index], using: &rng)
+        else { return nil }
+        let destination = Destination(
+            category: Activity.wheel[index].id, name: place.name, address: place.address,
+            latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)
+        return Candidate(
+            destination: destination, distance: place.distance, timeZone: (place.timeZone ?? .current).identifier)
     }
 }

@@ -9,40 +9,105 @@ struct PlanView: View {
     @State private var scheduling = false
     @State private var time = Date.now.addingTimeInterval(3600)
 
+    @State private var questDone = false
+    @State private var changes = false
+
     var body: some View {
         Group {
-            if plan.status == .confirmed { Label("Confirmed", systemImage: "checkmark.circle.fill").foregroundStyle(Color.twist) }
+            HStack(spacing: 8) {
+                Text(plan.status == .draft ? "Your plan" : "Your outing").font(.largeTitle.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if plan.status != .draft {
+                    Button("Share again", systemImage: "square.and.arrow.up") { shareAgain() }
+                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
+                }
+                Button("Change plan", systemImage: "ellipsis.circle") { changes = true }
+                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
+            }.font(.title2).foregroundStyle(.white)
+                .confirmationDialog("Change plan", isPresented: $changes, titleVisibility: .visible) {
+                    Button("Reveal another destination") { store.search(reducedMotion: reduced) }
+                    Button("Edit meeting time") { editTime() }
+                    if plan.quest?.completed != true { Button("Edit quest") { store.questSheet = true } }
+                    Button("Preferences") { store.preferences = true }
+                    Button(plan.status == .draft ? "Discard draft" : "Cancel outing", role: .destructive) {
+                        cancelling = true
+                    }
+                }
+            if plan.status == .confirmed {
+                Label("Confirmed", systemImage: "checkmark").foregroundStyle(Color.positive)
+                if let time = plan.meetingAt, time < .now { Text("Did this happen?") }
+            } else if plan.previousCount > 0 {
+                Text(plan.replies.isEmpty ? "Plan changed · Waiting for new replies" : "Plan changed")
+                    .foregroundStyle(Color.mist)
+            }
             if store.offline {
                 Button("Offline · Retry sync") { Task { await store.refresh() } }
             }
-            Label(plan.destination.category.title, systemImage: plan.destination.category.art).foregroundStyle(Color.mist)
-            Venue(destination: plan.destination)
+            HStack(alignment: .top, spacing: 16) {
+                Image(systemName: plan.destination.category.art).font(.title).foregroundStyle(Color.canvas)
+                    .frame(width: 60, height: 60).background(Color.twist, in: .rect(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(plan.destination.category.title + (plan.version == 0 ? "" : " " + plan.destination.name)).font(
+                        .headline
+                    ).foregroundStyle(.white)
+                    if plan.status == .draft { Text(plan.destination.name) } else { Text(plan.timeLabel) }
+                    Text(plan.destination.address)
+                    Button {
+                        plan.destination.place.getDirections(by: store.journal.filters.transport)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text("Directions"); Image(systemName: "arrow.up.right")
+                        }
+                    }.foregroundStyle(Color.twist).frame(minHeight: 44)
+                }.font(.subheadline).foregroundStyle(Color.mist)
+            }
+            Divider()
             if plan.status == .draft {
-                Button { editTime() } label: {
+                Button {
+                    editTime()
+                } label: {
                     HStack {
-                        Label(plan.timeLabel, systemImage: "calendar")
+                        Label(plan.timeLabel, systemImage: "clock").foregroundStyle(.white)
                         Spacer()
                         Text(plan.meetingAt == nil ? "Set a time" : "Edit")
+                        Image(systemName: "chevron.right").foregroundStyle(Color.mist)
                     }.frame(minHeight: 44)
                 }
+                Divider()
             } else {
-                Label(plan.timeLabel, systemImage: "calendar")
+                attendance
             }
             if let quest = plan.quest {
-                Button { store.questSheet = true } label: {
-                    Label(quest.text, systemImage: quest.completed ? "checkmark.circle" : "key.fill")
-                        .multilineTextAlignment(.leading).padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.panel, in: .rect(cornerRadius: 14))
-                }.disabled(quest.completed)
+                Button {
+                    store.questSheet = true
+                } label: {
+                    if plan.status == .draft {
+                        PaperTag(text: quest.text, compact: true)
+                    } else {
+                        HStack(spacing: 12) {
+                            Image(systemName: quest.completed ? "checkmark.circle" : "key.horizontal")
+                            Text(quest.text).lineLimit(2)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                        }.foregroundStyle(.white).frame(minHeight: 44)
+                    }
+                }.multilineTextAlignment(.leading).disabled(quest.completed)
+                if plan.status == .draft && !quest.completed {
+                    Button("Edit quest") { store.questSheet = true }.frame(minHeight: 44)
+                }
             } else {
-                Button("Add a side quest", systemImage: "key") { store.questSheet = true }.frame(minHeight: 44)
+                Button("Add a side quest", systemImage: "key.horizontal") { store.questSheet = true }.frame(
+                    minHeight: 44)
             }
-            if plan.status != .draft { attendance }
             Spacer(minLength: 8)
             if store.saving { ProgressView().frame(maxWidth: .infinity) }
             if plan.status == .draft {
-                Text(InvitationService.local ? "Local test link · Only available on this Mac." : "Anyone with the link can view and respond.")
-                    .font(.footnote).foregroundStyle(Color.mist)
+                Text(
+                    InvitationService.local
+                        ? "Local test link · Only available on this Mac." : "Anyone with the link can view and respond."
+                )
+                .font(.footnote).foregroundStyle(Color.mist).frame(maxWidth: .infinity)
                 Button("Share plan") {
                     Task { if await store.apply(.publish) { store.sharing = true } }
                 }.buttonStyle(GoldButton())
@@ -51,38 +116,31 @@ struct PlanView: View {
             } else {
                 Button("Confirm outing") { Task { await store.apply(.confirm) } }.buttonStyle(GoldButton())
             }
-            HStack {
-                Menu("Change plan") {
-                    Button("Reveal another destination") { store.search(reducedMotion: reduced) }
-                    Button("Edit meeting time") { editTime() }
-                    if plan.quest?.completed != true {
-                        Button("Edit quest") { store.questSheet = true }
-                    }
-                    Button(plan.status == .draft ? "Discard draft" : "Cancel outing", role: .destructive) { cancelling = true }
-                }
-                Spacer()
-                if plan.status != .draft {
-                    Button("Share again", systemImage: "square.and.arrow.up") {
-                        Task {
-                            if store.link == nil { await store.refresh() }
-                            if store.link != nil { store.sharing = true }
-                        }
-                    }
-                }
-            }.frame(minHeight: 44)
         }
         .disabled(store.saving)
-        .confirmationDialog("Cancel this outing? It won’t appear in History.", isPresented: $cancelling, titleVisibility: .visible) {
+        .confirmationDialog(
+            "Cancel this outing? It won’t appear in History.", isPresented: $cancelling, titleVisibility: .visible
+        ) {
             Button("Cancel outing", role: .destructive) { Task { await store.apply(.cancel) } }
             Button("Keep plan", role: .cancel) {}
         }
-        .confirmationDialog("Did you go?", isPresented: $finishing, titleVisibility: .visible) {
-            if plan.quest?.completed == false {
-                Button("Yes, and we finished the quest") { Task { await store.apply(.complete(questDone: true)) } }
-                Button("Yes, without finishing the quest") { Task { await store.apply(.complete(questDone: false)) } }
-            } else {
-                Button("Yes, complete adventure") { Task { await store.apply(.complete(questDone: false)) } }
-            }
+        .sheet(isPresented: $finishing) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Did you go?").font(.title.bold())
+                Text(plan.destination.name + " · " + plan.timeLabel).foregroundStyle(Color.mist)
+                if let quest = plan.quest, !quest.completed {
+                    Text(quest.text)
+                    Picker("Quest", selection: $questDone) {
+                        Text("Completed").tag(true)
+                        Text("Not completed").tag(false)
+                    }.pickerStyle(.segmented)
+                }
+                if let error = store.error { Text(error) }
+                Button("Complete adventure") {
+                    Task { if await store.apply(.complete(questDone: questDone)) { finishing = false } }
+                }.buttonStyle(GoldButton()).disabled(store.saving)
+                Button("Not yet") { finishing = false }.frame(maxWidth: .infinity, minHeight: 44)
+            }.padding(20).presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $scheduling) {
             NavigationStack {
@@ -111,24 +169,53 @@ struct PlanView: View {
         Task { if await store.apply(.reschedule(date)) { scheduling = false } }
     }
 
+    private func shareAgain() {
+        Task {
+            if store.link == nil { await store.refresh() }
+            if store.link != nil { store.sharing = true }
+        }
+    }
+
     private var attendance: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(plan.replies.isEmpty ? "Waiting for responses" : "Guest replies").font(.headline)
-            HStack(alignment: .top) {
-                ForEach(Reply.Answer.allCases, id: \.self) { answer in
-                    VStack {
-                        Text("\(plan.replies.filter { $0.answer == answer }.count)").font(.title2.bold())
-                        Text(answer.label).font(.caption).foregroundStyle(Color.mist)
-                    }.frame(maxWidth: .infinity)
+        let confirmed = plan.status == .confirmed
+        let guests = plan.replies.filter { !confirmed || $0.answer == .coming }
+        return VStack(alignment: .leading, spacing: 12) {
+            if confirmed {
+                Text("Coming · \(guests.count)").foregroundStyle(Color.mist)
+            } else {
+                HStack(alignment: .top) {
+                    ForEach(Reply.Answer.allCases, id: \.self) { answer in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("\(plan.replies.filter { $0.answer == answer }.count)").font(.title3.bold())
+                            Text(answer.label).font(.caption).foregroundStyle(Color.mist)
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
-            }.padding().background(Color.panel, in: .rect(cornerRadius: 14))
-            if plan.previousCount > 0 { Text("\(plan.previousCount) previously responded · Awaiting reconfirmation").font(.footnote) }
-            ForEach(plan.replies) { reply in
-                HStack {
+                Divider()
+                if plan.previousCount > 0 { Text("\(plan.previousCount) previously responded").font(.footnote) }
+                if guests.isEmpty {
+                    if plan.previousCount == 0 {
+                        Text("Waiting for responses").foregroundStyle(Color.mist).frame(maxWidth: .infinity)
+                    }
+                    Button("Share again") { shareAgain() }.buttonStyle(NeutralButton()).frame(maxWidth: 210)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            ForEach(guests) { reply in
+                HStack(spacing: 12) {
+                    Text(String(reply.name.prefix(1))).frame(width: 32, height: 32).background(
+                        Color.panel, in: Circle())
                     Text(reply.name)
                     Spacer()
-                    Text(reply.answer.label).foregroundStyle(Color.mist)
-                }
+                    Label(
+                        reply.answer.label,
+                        systemImage: reply.answer == .coming
+                            ? "checkmark" : reply.answer == .declined ? "hand.thumbsdown" : "calendar.badge.minus"
+                    )
+                    .font(.footnote).foregroundStyle(
+                        reply.answer == .coming ? Color.positive : reply.answer == .declined ? .negative : .mist)
+                }.frame(minHeight: 44)
+                Divider()
             }
         }
     }

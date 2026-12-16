@@ -13,52 +13,78 @@ struct FilterSheet: View {
         NavigationStack {
             Form {
                 Section("Search around") {
-                    Button { filters.area = nil; query = "" } label: {
+                    Button {
+                        filters.area = nil; query = ""
+                    } label: {
                         Label("Current location", systemImage: filters.area == nil ? "checkmark" : "location")
                     }
                     if let area = filters.area { Label(area.name, systemImage: "checkmark") }
                     TextField("Search city or area", text: $query).autocorrectionDisabled()
                     if !message.isEmpty { Text(message).foregroundStyle(.secondary) }
                     ForEach(results, id: \.self) { area in
-                        Button(area.name) { filters.area = area; query = "" }
+                        Button(area.name) {
+                            filters.area = area; query = ""
+                        }
                     }
                 }
                 Section {
                     Picker("Travel time", selection: $filters.minutes) {
-                        ForEach([15,30,60], id: \.self) { Text("\($0) min").tag($0) }
+                        ForEach([15, 30, 60], id: \.self) { Text("\($0) min").tag($0) }
                     }
                     Picker("Transport", selection: $filters.transport) {
                         ForEach(Transportation.allCases, id: \.self) { Text($0.rawValue) }
                     }
                     Toggle("Prefer free activities", isOn: $filters.preferFree)
                 } footer: {
-                    Text("Travel time estimates the search radius. Any uses driving distance. Parks and beaches get priority when you prefer free activities. Fees may apply.")
+                    Text(
+                        "Travel time estimates the search radius. Any uses driving distance. Parks and beaches get priority when you prefer free activities. Fees may apply."
+                    )
                 }
                 Section("Include activities") {
                     ForEach(Activity.wheel) { activity in
-                        Toggle(activity.name, isOn: Binding(get: { !filters.excluded.contains(activity.id) }, set: { include in
-                            if include { filters.excluded.remove(activity.id) }
-                            else { filters.excluded.insert(activity.id) }
-                        }))
-                        .disabled(filters.excluded.count == Activity.wheel.count - 1 && !filters.excluded.contains(activity.id))
+                        Toggle(
+                            activity.name,
+                            isOn: Binding(
+                                get: { !filters.excluded.contains(activity.id) },
+                                set: { include in
+                                    if include {
+                                        filters.excluded.remove(activity.id)
+                                    } else {
+                                        filters.excluded.insert(activity.id)
+                                    }
+                                })
+                        )
+                        .disabled(
+                            filters.excluded.count == Activity.wheel.count - 1
+                                && !filters.excluded.contains(activity.id))
                     }
                 }
                 Section {
                     Toggle("Haptics", isOn: $filters.haptics)
-                    Button("Reset preferences") { filters = Filters(); query = "" }
+                    Button("Reset preferences") {
+                        filters = Filters(); query = ""
+                    }
                     Link("Location settings", destination: URL(string: UIApplication.openSettingsURLString)!)
                 }
                 Section("Your data") {
-                    Text("Search starts from your chosen area or device location. Guests see the destination, time and quest. Only you see their replies.")
-                    Text("Drafts and keys stay on this device. Sharing uses an anonymous account. Reinstalling may lose access. Cancel an outing to stop replies or delete a finished outing from History.")
-                    ShareLink(item: "Plotwist feedback: ", label: { Label("Share feedback", systemImage: "square.and.arrow.up") })
+                    Text(
+                        "Search starts from your chosen area or device location. Guests see the destination, time and quest. Only you see their replies."
+                    )
+                    Text(
+                        "Drafts and keys stay on this device. Sharing uses an anonymous account. Reinstalling may lose access. Cancel an outing to stop replies or delete a finished outing from History."
+                    )
+                    ShareLink(
+                        item: "Plotwist feedback: ",
+                        label: { Label("Share feedback", systemImage: "square.and.arrow.up") })
                 }
             }
             .navigationTitle("Your preferences").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { store.journal.filters = filters; dismiss() }
+                    Button("Done") {
+                        store.journal.filters = filters; store.error = nil; store.needsLocation = false; dismiss()
+                    }
                 }
             }
             .task(id: query) {

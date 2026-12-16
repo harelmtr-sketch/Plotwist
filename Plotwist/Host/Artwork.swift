@@ -1,19 +1,21 @@
 import SwiftUI
 
 extension Color {
-    static let canvas = Color(white: 16/255)
-    static let panel = Color(red: 29/255, green: 29/255, blue: 31/255)
-    static let twist = Color(red: 1, green: 211/255, blue: 61/255)
-    static let mist = Color(white: 0.68)
-    static let edge = Color(white: 0.24)
-    static let paper = Color(red: 1, green: 0.95, blue: 0.82)
+    static let canvas = Color(white: 16 / 255)
+    static let panel = Color(red: 29 / 255, green: 29 / 255, blue: 31 / 255)
+    static let twist = Color(red: 1, green: 211 / 255, blue: 61 / 255)
+    static let mist = Color(white: 161 / 255)
+    static let edge = Color(white: 49 / 255)
+    static let paper = Color(red: 244 / 255, green: 244 / 255, blue: 242 / 255)
+    static let positive = Color(red: 123 / 255, green: 196 / 255, blue: 143 / 255)
+    static let negative = Color(red: 224 / 255, green: 122 / 255, blue: 111 / 255)
 }
 
 struct GoldButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.headline).foregroundStyle(Color.canvas)
             .frame(maxWidth: .infinity).padding(.vertical, 16)
-            .background(Color.twist, in: .rect(cornerRadius: 15))
+            .background(Color.twist, in: .rect(cornerRadius: 14))
             .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
@@ -24,9 +26,9 @@ struct Page<Content: View>: View {
     var body: some View {
         GeometryReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16, content: content)
+                VStack(alignment: .leading, spacing: 12, content: content)
                     .frame(maxWidth: 520)
-                    .padding(.horizontal, 20).padding(.vertical, 16)
+                    .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
                     .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .top)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -35,96 +37,113 @@ struct Page<Content: View>: View {
     }
 }
 
-private struct Arch: Shape {
-    func path(in rect: CGRect) -> Path {
-        let r = rect.width / 2
-        return Path { path in
-            path.move(to: CGPoint(x: 0, y: rect.height))
-            path.addArc(center: CGPoint(x: r, y: r), radius: r, startAngle: .degrees(180),
-                        endAngle: .degrees(360), clockwise: false)
-            path.addLine(to: CGPoint(x: rect.width, y: rect.height))
-            path.closeSubpath()
-        }
+struct NeutralButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.headline).foregroundStyle(.white)
+            .frame(maxWidth: .infinity).padding(.vertical, 16)
+            .background(Color.panel, in: .rect(cornerRadius: 14))
+            .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 
 struct MysteryDoor: View {
     var phase: HostStore.Phase = .idle
+    var category: Activity.Kind?
     @Environment(\.accessibilityReduceMotion) private var reduced
 
+    private var open: Bool { category != nil || (phase == .opening && !reduced) }
+
     var body: some View {
-        GeometryReader { box in
-            let w = box.size.width
-            let h = box.size.height
-            let open = phase == .opening && !reduced
-            ZStack {
-                Ellipse().fill(Color.twist.opacity(phase == .idle ? 0.11 : 0.25)).blur(radius: w * 0.22)
-                Path { path in
-                    path.move(to: CGPoint(x: 0.17*w, y: 0.87*h))
-                    path.addLine(to: CGPoint(x: 0.83*w, y: 0.87*h))
-                    path.addLine(to: CGPoint(x: w, y: h))
-                    path.addLine(to: CGPoint(x: 0, y: h))
-                }.fill(.linearGradient(colors: [.twist.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom))
-                ZStack {
-                    Arch().fill(Color.edge).overlay(Arch().stroke(.white.opacity(0.24), lineWidth: 1.5))
-                    Arch().fill(.linearGradient(colors: [.twist, .paper, .twist], startPoint: .top, endPoint: .bottom))
-                        .padding(w * 0.038).shadow(color: .twist.opacity(0.65), radius: w * 0.05)
-                    ZStack {
-                        Arch().fill(.linearGradient(colors: [Color(white: 0.23), .panel], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        Arch().stroke(.white.opacity(0.15), lineWidth: w * 0.005).padding(w * 0.04)
-                        Text("?").font(.system(size: w * 0.33, weight: .bold, design: .rounded))
-                            .foregroundStyle(Color.twist).offset(y: -h * 0.085)
-                        Circle().fill(Color.twist).frame(width: w * 0.061)
-                            .shadow(color: .black.opacity(0.8), radius: 3, y: 3)
-                            .offset(x: w * 0.205, y: h * 0.08)
+        ZStack {
+            Image("door-aperture-dark").resizable()
+            Image("door-light-aperture").resizable()
+            if let category {
+                if category == .bowling {
+                    Image("category-bowling-example").resizable()
+                } else {
+                    GeometryReader { box in
+                        Image(systemName: category.art).resizable().scaledToFit()
+                            .foregroundStyle(Color.canvas)
+                            .frame(width: box.size.width * 0.54, height: box.size.height * 0.37)
+                            .position(x: box.size.width * 0.53, y: box.size.height * 0.66)
                     }
-                    .padding(w * 0.044)
-                    .rotation3DEffect(.degrees(open ? 86 : reduced ? 0 : 16), axis: (0, 1, 0), anchor: .leading, perspective: 0.42)
-                }
-                .frame(width: w * 0.72, height: h * 0.82).offset(y: -h * 0.035)
-                ForEach(0..<3) { i in
-                    Image(systemName: "sparkle").font(.system(size: w * [0.07,0.04,0.05][i]))
-                        .foregroundStyle(Color.twist)
-                        .offset(x: w * [-0.4,0.37,0.43][i], y: h * [-0.21,-0.34,0.13][i])
                 }
             }
-            .animation(reduced ? nil : .easeInOut(duration: open ? 0.72 : 0.18), value: phase)
+            Image("door-light-floor-ajar").resizable().opacity(open ? 0 : 1)
+            Image("door-light-floor-open").resizable().opacity(open ? 1 : 0)
+            Image("door-light-threshold").resizable()
+            Image("door-frame").resizable()
+            ZStack {
+                Image("door-leaf").resizable()
+                Image("door-hinge").resizable()
+                Image("door-emblem").resizable()
+                Image("door-handle").resizable()
+                    .rotationEffect(
+                        .degrees(phase == .finding && !reduced ? -14 : 0),
+                        anchor: UnitPoint(x: 198 / 240, y: 188 / 372))
+            }
+            .rotation3DEffect(
+                .degrees(open ? 84 : 12), axis: (0, 1, 0),
+                anchor: UnitPoint(x: 16 / 240, y: 0.5), perspective: 0.16)
         }
-        .aspectRatio(0.8, contentMode: .fit).accessibilityHidden(true)
+        .aspectRatio(240 / 372, contentMode: .fit)
+        .animation(reduced ? nil : .easeInOut(duration: open ? 0.72 : 0.15), value: phase)
+        .accessibilityHidden(true)
     }
 }
 
 struct KeyHat: View {
     var drawing: Bool
     var body: some View {
-        GeometryReader { proxy in
-            let w = proxy.size.width
-            ZStack {
-                Ellipse().fill(.black).frame(width: w*0.84, height: w*0.21).offset(y: -w*0.05)
-                ForEach(0..<3) { index in
-                    VStack(spacing: -2) {
-                        Circle().strokeBorder(Color.twist, lineWidth: w*0.034)
-                            .frame(width: w*0.15, height: w*0.15)
-                        Rectangle().fill(Color.twist).frame(width: w*0.042, height: w*0.23)
-                            .overlay(alignment: .bottomLeading) {
-                                Rectangle().fill(Color.twist).frame(width: w*0.095, height: w*0.043)
-                            }
-                    }
-                    .rotationEffect(.degrees([-26,0,26][index]))
-                    .offset(x: w * [-0.20,0,0.20][index], y: -w * (index == 1 ? (drawing ? 0.48 : 0.22) : 0.145))
+        GeometryReader { box in
+            let unit = box.size.width / 240
+            ZStack(alignment: .topLeading) {
+                Image("hat-rear-opening").resizable()
+                ForEach(0..<3) { i in
+                    Image(["key-a", "key-b", "key-c"][i]).resizable()
+                        .frame(width: 44 * unit, height: 112 * unit)
+                        .rotationEffect(.degrees([-18, 3, 20][i]), anchor: UnitPoint(x: 0.5, y: 80 / 112))
+                        .offset(x: [66, 98, 130][i] * unit, y: ([16, 4, 14][i] - (drawing && i == 1 ? 88 : 0)) * unit)
                 }
-                Path { p in
-                    p.move(to: .init(x: w*0.13, y: w*0.43))
-                    p.addLine(to: .init(x: w*0.23, y: w*0.81))
-                    p.addQuadCurve(to: .init(x: w*0.77, y: w*0.81), control: .init(x: w*0.50, y: w*0.92))
-                    p.addLine(to: .init(x: w*0.87, y: w*0.43))
-                }.fill(.linearGradient(colors: [.edge, .panel], startPoint: .leading, endPoint: .trailing))
-                Ellipse().trim(from: 0, to: 0.5).stroke(Color.twist, lineWidth: w*0.06)
-                    .frame(width: w*0.67, height: w*0.19).offset(y: w*0.03)
-                Ellipse().trim(from: 0, to: 0.5).stroke(Color(white: 0.31), style: .init(lineWidth: w*0.06, lineCap: .round))
-                    .frame(width: w*0.86, height: w*0.21).offset(y: -w*0.05)
-            }.frame(width: w, height: w).rotationEffect(.degrees(drawing ? 4 : -6))
+                Image("hat-base-front").resizable()
+            }
         }
-        .aspectRatio(1, contentMode: .fit).accessibilityHidden(true)
+        .aspectRatio(240 / 250, contentMode: .fit).accessibilityHidden(true)
+    }
+}
+
+struct PaperTag: View {
+    var text: String
+    var compact = false
+    var mystery = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if compact { Text("Side quest").font(.caption) }
+            Text(text).font(compact ? .headline : .title2.bold()).fixedSize(horizontal: false, vertical: true)
+        }
+        .multilineTextAlignment(.leading)
+        .opacity(mystery ? 0 : 1)
+        .foregroundStyle(Color.canvas)
+        .padding(.horizontal, compact ? 36 : 24)
+        .padding(.vertical, compact ? 16 : 36)
+        .frame(maxWidth: .infinity, minHeight: compact ? 88 : 200, alignment: .leading)
+        .background {
+            if compact {
+                GeometryReader { box in
+                    Path { p in
+                        let w = box.size.width
+                        let h = box.size.height
+                        p.addLines([
+                            CGPoint(x: 18, y: 0), CGPoint(x: w, y: 0), CGPoint(x: w, y: h), CGPoint(x: 18, y: h),
+                            CGPoint(x: 0, y: h - 18), CGPoint(x: 0, y: 18),
+                        ])
+                        p.closeSubpath()
+                    }.fill(Color.paper)
+                    Circle().fill(Color.canvas).frame(width: 7, height: 7).position(x: 16, y: box.size.height / 2)
+                }
+            } else {
+                Image(mystery ? "tag-front-mystery" : "tag-back-text").resizable()
+            }
+        }
     }
 }

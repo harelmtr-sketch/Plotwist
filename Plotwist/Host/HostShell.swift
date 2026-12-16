@@ -2,75 +2,96 @@ import SwiftUI
 
 struct HostShell: View {
     @State private var store = HostStore()
+    @State private var questSize = PresentationDetent.medium
     @Environment(\.scenePhase) private var scene
 
     var body: some View {
         VStack(spacing: 0) {
-        ZStack {
-            Color.canvas.ignoresSafeArea()
-            ForEach(HostStore.Tab.allCases, id: \.self) { tab in
-                NavigationStack {
-                    switch tab {
-                    case .history: Journey()
-                    case .reveal: Reveal()
-                    case .quests: QuestView(embedded: false)
+            ZStack {
+                Color.canvas.ignoresSafeArea()
+                ForEach(HostStore.Tab.allCases, id: \.self) { tab in
+                    NavigationStack {
+                        switch tab {
+                        case .history: Journey()
+                        case .reveal: Reveal()
+                        case .quests: QuestView(embedded: false)
+                        }
                     }
+                    .opacity(store.tab == tab ? 1 : 0)
+                    .allowsHitTesting(store.tab == tab)
+                    .accessibilityHidden(store.tab != tab)
                 }
-                .opacity(store.tab == tab ? 1 : 0)
-                .allowsHitTesting(store.tab == tab)
-                .accessibilityHidden(store.tab != tab)
             }
-        }
-        GlassTabs(selection: $store.tab)
+            HostTabs(selection: $store.tab)
         }.background(Color.canvas.ignoresSafeArea())
-        .sheet(isPresented: $store.preferences) { FilterSheet(filters: store.journal.filters) }
-        .sheet(isPresented: $store.questSheet) { NavigationStack { QuestView(embedded: true) } }
-        .sheet(isPresented: $store.sharing) {
-            if let url = store.link, let plan = store.journal.plan {
-                SharePanel(text: "\(plan.destination.category.title) \(plan.destination.name) · \(plan.timeLabel)", url: url)
+            .sheet(isPresented: $store.preferences) { FilterSheet(filters: store.journal.filters) }
+            .sheet(isPresented: $store.questSheet) {
+                NavigationStack { QuestView(embedded: true, expand: { questSize = .large }) }
+                    .presentationDetents([.medium, .large], selection: $questSize).presentationDragIndicator(.visible)
+                    .onAppear { questSize = store.journal.active == nil ? .medium : .large }
             }
-        }
-        .task(id: scene) {
-            guard scene == .active else {
-                if scene == .background { store.stopSearch() }
-                return
+            .sheet(isPresented: $store.sharing) {
+                if let url = store.link, let plan = store.journal.plan {
+                    SharePanel(
+                        text: "\(plan.destination.category.title) \(plan.destination.name) · \(plan.timeLabel)",
+                        url: url)
+                }
             }
-            while !Task.isCancelled {
-                await store.refresh()
-                try? await Task.sleep(for: .seconds(4))
+            .task(id: scene) {
+                guard scene == .active else {
+                    if scene == .background { store.stopSearch() }
+                    return
+                }
+                while !Task.isCancelled {
+                    await store.refresh()
+                    try? await Task.sleep(for: .seconds(4))
+                }
             }
-        }
-        .onChange(of: store.tab) { store.stopSearch(); store.error = nil }
-        .environment(store)
-        .tint(.twist)
-        .preferredColorScheme(.dark)
+            .onChange(of: store.tab) {
+                store.stopSearch(); store.error = nil; store.needsLocation = false
+            }
+            .environment(store)
+            .tint(.twist)
+            .preferredColorScheme(.dark)
     }
 }
 
-private struct GlassTabs: View {
+private struct HostTabs: View {
     @Binding var selection: HostStore.Tab
-    var body: some View {
+    private let glass = false
+
+    @ViewBuilder var body: some View {
+        if glass {
+            tabs.padding(5).background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().stroke(.white.opacity(0.14)))
+                .padding(.horizontal, 20).padding(.vertical, 4)
+        } else {
+            tabs.padding(.top, 4).overlay(alignment: .top) { Divider() }
+        }
+    }
+    private var tabs: some View {
         HStack(spacing: 0) {
             ForEach(HostStore.Tab.allCases, id: \.self) { tab in
-                Button { selection = tab } label: {
+                Button {
+                    selection = tab
+                } label: {
                     VStack(spacing: 4) {
-                        Image(systemName: tab == .history ? "clock.arrow.circlepath" : tab == .reveal ? "door.left.hand.open" : "key.fill")
-                            .font(.title2)
+                        Image(
+                            systemName: tab == .history
+                                ? "clock.arrow.circlepath" : tab == .reveal ? "door.left.hand.closed" : "key.horizontal"
+                        )
+                        .font(.title2)
                         Text(tab.rawValue).font(.caption.weight(.semibold))
                     }
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .foregroundStyle(selection == tab ? Color.twist : .mist)
-                    .background(selection == tab ? Color.white.opacity(0.07) : .clear, in: Capsule())
+                    .background(glass && selection == tab ? Color.white.opacity(0.07) : .clear, in: Capsule())
                     .contentShape(Rectangle())
                 }
                 .accessibilityLabel(tab.rawValue)
                 .accessibilityAddTraits(selection == tab ? .isSelected : [])
             }
         }
-        .padding(5)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().stroke(.white.opacity(0.14)))
-        .padding(.horizontal, 20).padding(.vertical, 4)
     }
 }
 
@@ -129,14 +150,20 @@ struct Venue: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(destination.name).font(.title2.bold())
             if let distance {
-                Text("\(Measurement(value: distance, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road))) away")
-                    .foregroundStyle(Color.mist)
+                Text(
+                    "\(Measurement(value: distance, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road))) away"
+                )
+                .foregroundStyle(Color.mist)
             }
             if destination.address != destination.name {
                 Text(destination.address).foregroundStyle(Color.mist).font(.subheadline)
             }
-            Button("Get directions", systemImage: "arrow.up.right") {
+            Button {
                 destination.place.getDirections(by: store.journal.filters.transport)
+            } label: {
+                HStack(spacing: 8) {
+                    Text("Directions"); Image(systemName: "arrow.up.right")
+                }
             }.frame(minHeight: 44)
         }
     }
