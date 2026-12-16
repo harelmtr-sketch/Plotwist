@@ -94,7 +94,9 @@ struct CategoryGlyph: View {
                         .background(.white).compositingGroup()
                         .colorInvert().contrast(3).luminanceToAlpha()
                         .frame(width: 240 * scale, height: 372 * scale)
-                        .position(x: box.size.width / 2, y: box.size.height / 2 + (186 - (top + bottom) / 2) * scale)
+                        .offset(y: (186 - (top + bottom) / 2) * scale)
+                        .frame(width: 208 * scale, height: (bottom - top) * scale)
+                        .clipped()
                 }
             } else {
                 Image(systemName: kind.art).resizable().scaledToFit()
