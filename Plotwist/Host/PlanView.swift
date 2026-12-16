@@ -12,13 +12,14 @@ struct PlanView: View {
     @State private var questDone = false
     @State private var changes = false
     @State private var showDetails = false
+    @State private var settled = false
 
     var body: some View {
         Group {
-            if plan.status == .confirmed && !showDetails {
-                locked
-            } else {
+            if showDetails {
                 details
+            } else {
+                overview
             }
         }
         .disabled(store.saving)
@@ -65,33 +66,85 @@ struct PlanView: View {
         }
     }
 
-    @ViewBuilder private var locked: some View {
-        Label("Locked in", systemImage: "lock.fill")
-            .font(.subheadline.weight(.semibold)).foregroundStyle(Color.twist)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .overlay(alignment: .trailing) {
-                Button("Outing details", systemImage: "ellipsis.circle") { showDetails = true }
-                    .font(.title2).labelStyle(.iconOnly).foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
+    @ViewBuilder private var overview: some View {
+        let roster = VoteRoster(plan: plan, headcount: store.journal.filters.headcount)
+        ZStack(alignment: .topTrailing) {
+            VStack(spacing: 8) {
+                Spacer(minLength: 4)
+                if plan.status == .confirmed {
+                    Label("Locked in", systemImage: "lock.fill")
+                        .foregroundStyle(Color.twist).font(.subheadline.weight(.semibold))
+                }
+                MysteryDoor(room: true, revealed: true, category: plan.destination.category)
+                    .frame(width: 180, height: 279)
+                    .background { DoorLight(phase: .opening) }
+                Text(plan.destination.name)
+                    .font(.title3.bold()).multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+            }.frame(maxWidth: .infinity)
+            Button { showDetails = true } label: {
+                Image(systemName: "ellipsis.circle").font(.title2)
+                    .foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle())
+            }.accessibilityLabel("Outing details")
+        }
+        Spacer(minLength: 4)
+        if store.offline {
+            Button("Offline · Retry sync") { Task { await store.refresh() } }
+        }
+        VStack(alignment: .leading, spacing: 0) {
+            Text("\(roster.coming) of \(roster.total) in").font(.headline)
+                .padding(.bottom, 8)
+            ForEach(roster.seats.indices, id: \.self) { index in
+                voteRow(roster.seats[index])
+                    .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                    .font(.subheadline)
             }
-        Spacer(minLength: 12)
-        MysteryDoor(room: true, revealed: true, category: plan.destination.category)
-            .frame(maxWidth: 228)
-            .background { DoorLight(phase: .opening) }
-            .frame(maxWidth: .infinity)
-        Text(plan.destination.name)
-            .font(.title2.bold()).multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
-        Spacer(minLength: 12)
-        Button("Complete adventure") { finishing = true }.buttonStyle(GoldButton())
+            if store.saving { ProgressView().frame(maxWidth: .infinity) }
+            primaryAction.padding(.top, 14)
+        }
+        .padding(16)
+        .background(Color.panel, in: RoundedRectangle(cornerRadius: 24))
+        .offset(y: settled || reduced ? 0 : 16)
+        .opacity(settled ? 1 : 0)
+        .onAppear {
+            withAnimation(reduced ? .linear(duration: 0.12) : .spring(duration: 0.42, bounce: 0.04)) {
+                settled = true
+            }
+        }
+    }
+
+    @ViewBuilder private func voteRow(_ seat: VoteRoster.Seat) -> some View {
+        switch seat {
+        case .host(let answer): vote("You (Host)", answer)
+        case .guest(let reply): vote(reply.name, reply.answer)
+        case .open:
+            HStack {
+                Text("Open spot")
+                Spacer()
+                Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .frame(width: 18, height: 18).accessibilityHidden(true)
+            }.foregroundStyle(Color.mist)
+        }
+    }
+
+    private func vote(_ name: String, _ answer: Reply.Answer) -> some View {
+        let status: ParticipantStatus = switch answer {
+        case .coming: .ready
+        case .declined: .dislike
+        case .unavailable: .unavailable
+        }
+        return HStack(spacing: 8) {
+            Text(name)
+            Spacer(minLength: 4)
+            Text(answer.label).foregroundStyle(Color.mist).layoutPriority(1)
+            ParticipantStatusBadge(status: status)
+        }.accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var details: some View {
         HStack(spacing: 8) {
-            if plan.status == .confirmed {
-                Button("Close details", systemImage: "chevron.left") { showDetails = false }
-                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
-            }
+            Button("Close details", systemImage: "chevron.left") { showDetails = false }
+                .labelStyle(.iconOnly).frame(width: 44, height: 44)
             Text(plan.status == .draft ? "Your plan" : "Your outing").font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
             Spacer()
@@ -160,8 +213,8 @@ struct PlanView: View {
                 }.frame(minHeight: 44)
             }
             Divider()
-        } else {
-            attendance
+        } else if plan.previousCount > 0 {
+            Text("\(plan.previousCount) previously responded").font(.footnote).foregroundStyle(Color.mist)
         }
         if let quest = plan.quest {
             Button { store.tab = .quests } label: {
@@ -169,14 +222,14 @@ struct PlanView: View {
                     .multilineTextAlignment(.leading).frame(minHeight: 44)
             }
         }
-        Spacer(minLength: 8)
-        if store.saving { ProgressView().frame(maxWidth: .infinity) }
         if plan.status == .draft {
-            Text(
-                InvitationService.local
-                    ? "Local test link · Only available on this Mac." : "Anyone with the link can view and respond."
-            )
-            .font(.footnote).foregroundStyle(Color.mist).frame(maxWidth: .infinity)
+            Text(InvitationService.local ? "Local test link · Only available on this Mac." : "Anyone with the link can view and respond.")
+                .font(.footnote).foregroundStyle(Color.mist)
+        }
+    }
+
+    @ViewBuilder private var primaryAction: some View {
+        if plan.status == .draft {
             Button("Share plan") {
                 Task { await store.sharePlan() }
             }.buttonStyle(GoldButton())
@@ -198,49 +251,5 @@ struct PlanView: View {
 
     private func shareAgain() {
         Task { await store.sharePlan() }
-    }
-
-    private var attendance: some View {
-        let confirmed = plan.status == .confirmed
-        let guests = plan.replies.filter { !confirmed || $0.answer == .coming }
-        return VStack(alignment: .leading, spacing: 12) {
-            if confirmed {
-                Text("Coming · \(guests.count)").foregroundStyle(Color.mist)
-            } else {
-                HStack(alignment: .top) {
-                    ForEach(Reply.Answer.allCases, id: \.self) { answer in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("\(plan.replies.filter { $0.answer == answer }.count)").font(.title3.bold())
-                            Text(answer.label).font(.caption).foregroundStyle(Color.mist)
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                Divider()
-                if plan.previousCount > 0 { Text("\(plan.previousCount) previously responded").font(.footnote) }
-                if guests.isEmpty {
-                    if plan.previousCount == 0 {
-                        Text("Waiting for responses").foregroundStyle(Color.mist).frame(maxWidth: .infinity)
-                    }
-                    Button("Share again") { shareAgain() }.buttonStyle(NeutralButton()).frame(maxWidth: 210)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            ForEach(guests) { reply in
-                HStack(spacing: 12) {
-                    Text(String(reply.name.prefix(1))).frame(width: 32, height: 32).background(
-                        Color.panel, in: Circle())
-                    Text(reply.name)
-                    Spacer()
-                    Label(
-                        reply.answer.label,
-                        systemImage: reply.answer == .coming
-                            ? "checkmark" : reply.answer == .declined ? "hand.thumbsdown" : "calendar.badge.minus"
-                    )
-                    .font(.footnote).foregroundStyle(
-                        reply.answer == .coming ? Color.positive : reply.answer == .declined ? .negative : .mist)
-                }.frame(minHeight: 44)
-                Divider()
-            }
-        }
     }
 }
