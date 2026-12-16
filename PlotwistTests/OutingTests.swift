@@ -276,3 +276,12 @@ extension OutingTests {
         }
     }
 }
+
+@Test func hostedInviteUsesOnlyTheGuestFragment() {
+    let origin = "https://harelmtr-sketch.github.io"
+    let token = String(repeating: "a", count: 43)
+    let url = BuildSettings.inviteURL(origin: origin, path: "/p/" + token)
+    #expect(url?.absoluteString == origin + "/Plotwist/#" + token)
+    #expect(BuildSettings.inviteURL(origin: origin, path: "/p/../other") == nil)
+    #expect(BuildSettings.inviteURL(origin: "http://localhost", path: "/p/" + token) == nil)
+}

@@ -6,11 +6,11 @@ Reveal a nearby activity, share a browser invitation, and confirm the outing you
 
 Use Xcode 26, Swift 6 and an iOS 17+ simulator. Open Plotwist.xcodeproj, select Plotwist and run. Set a Simulator location or choose an area at the top of Reveal. Discovery uses real network searches. No fallback city, account, purchase or guest install is required.
 
-For sharing, follow the [local invitation instructions](web/README.md) and add the Debug Simulator launch argument `-LocalInvites`. Normal builds keep a draft when sharing is unavailable. A local invitation is only usable on the same Mac. Do not use this configuration with real guests.
+Default builds use the public Plotwist Supabase invite service and GitHub Pages. For isolated Simulator sharing, follow the [local invitation instructions](web/README.md) and add the Debug Simulator launch argument `-LocalInvites`. Normal builds keep a draft when sharing is unavailable. A local invitation is only usable on the same Mac. Do not use this configuration with real guests.
 
 ## Configuration
 
-The app target expands these build settings through Config/Pilot.plist in Debug and Release. For development, an empty setting falls back to the corresponding scheme environment variable. Omit unavailable values. See [staging requirements](web/README.md) for the matching service configuration.
+The app target expands these build settings through Config/Pilot.plist in Debug and Release. For development, an empty setting falls back to the corresponding scheme environment variable. Omit unavailable values. See [hosting and local setup](web/README.md) for the matching service configuration.
 
 | Name | Value |
 | --- | --- |

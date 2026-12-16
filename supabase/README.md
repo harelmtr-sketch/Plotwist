@@ -1,6 +1,6 @@
 # Plotwist Supabase backend
 
-Migrations 0001–0005 are live. Migration 0006 supersedes the original write policies for host authority and ballot validity. It restricts session, pick and visit writes to the host. Members can insert or update their own ballots only for shown picks in the same voting session. Until 0006 is applied, host authority is enforced by the app only.
+The schema through 0007 is live. The project had no Supabase migration ledger at rollout. Check the actual schema before running any CLI migration push. Migration 0006 supersedes the original write policies for host authority and ballot validity. It restricts session, pick and visit writes to the host. Members can insert or update their own ballots only for shown picks in the same voting session.
 
 | | |
 |---|---|
@@ -20,6 +20,9 @@ The service_role key is never stored here or in the app.
 3. migrations/0003_rpcs.sql: create_crew(p_name) and join_crew(p_invite_code), both SECURITY DEFINER
 4. migrations/0004_realtime.sql: realtime on crew_members, sessions, votes
 5. migrations/0005_seed_quests.sql: 24 generic quests, 3 per wheel category
+
+6. migrations/0006_host_authority.sql already matched the live policies and approval function at the invite rollout.
+7. migrations/0007_outings.sql was applied in one transaction on 2026-12-16. Six tables use RLS. Host reads are scoped by user ID. The [invite API](../web/README.md) mediates writes and guest access.
 
 ## Tables
 

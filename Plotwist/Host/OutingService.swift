@@ -46,7 +46,8 @@ final class InvitationService: OutingService {
         #else
             (base, bearer) = try await credentials()
         #endif
-        var request = URLRequest(url: base.appending(path: "api/outings/\(id.uuidString)"), timeoutInterval: 12)
+        let endpoint = Self.local ? base : base.appending(path: "functions/v1/invites")
+        var request = URLRequest(url: endpoint.appending(path: "api/outings/\(id.uuidString)"), timeoutInterval: 12)
         request.httpMethod = method
         request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
         if let plan {
@@ -66,14 +67,14 @@ final class InvitationService: OutingService {
     }
 
     private func credentials() async throws -> (URL, String) {
-        guard let origin = BuildSettings.value("PLOTWIST_ORIGIN"), let base = BuildSettings.publicOrigin(origin),
+        guard let origin = BuildSettings.value("PLOTWIST_ORIGIN"), BuildSettings.publicOrigin(origin) != nil,
             let project = BuildSettings.value("PLOTWIST_SUPABASE_URL"), let url = BuildSettings.publicOrigin(project),
             let key = BuildSettings.value("PLOTWIST_SUPABASE_KEY"), key.hasPrefix("sb_publishable_")
         else { throw HostFailure.disabled }
         let client = authClient ?? SupabaseClient(supabaseURL: url, supabaseKey: key)
         authClient = client
         if client.auth.currentSession == nil { _ = try await client.auth.signInAnonymously() }
-        return (base, try await client.auth.session.accessToken)
+        return (url, try await client.auth.session.accessToken)
     }
 
     private func decode(_ response: (Data, URL)) throws -> (Outing, URL) {
@@ -81,7 +82,16 @@ final class InvitationService: OutingService {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let path = try decoder.decode(Link.self, from: response.0).path
-        return (try decoder.decode(Outing.self, from: response.0), response.1.appending(path: path))
+        let link: URL
+        if Self.local {
+            link = response.1.appending(path: path)
+        } else {
+            guard let origin = BuildSettings.value("PLOTWIST_ORIGIN"),
+                let guestURL = BuildSettings.inviteURL(origin: origin, path: path)
+            else { throw HostFailure.disabled }
+            link = guestURL
+        }
+        return (try decoder.decode(Outing.self, from: response.0), link)
     }
 
     func read(_ id: UUID) async throws -> (Outing, URL) {
@@ -102,6 +112,14 @@ enum BuildSettings {
         let bundled = Bundle.main.object(forInfoDictionaryKey: key) as? String
         return [bundled, ProcessInfo.processInfo.environment[key]].compactMap { $0 }
             .first { !$0.isEmpty && !$0.hasPrefix("$(") }
+    }
+
+    static func inviteURL(origin: String, path: String) -> URL? {
+        guard publicOrigin(origin) != nil,
+            path.range(of: #"^/p/[A-Za-z0-9_-]{43}$"#, options: .regularExpression) != nil
+        else { return nil }
+        // Only the browser sees the fragment. Host credentials go solely to Supabase.
+        return URL(string: origin + "/Plotwist/#" + path.dropFirst(3))
     }
 
     static func publicOrigin(_ value: String) -> URL? {

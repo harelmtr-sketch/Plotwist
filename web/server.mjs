@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { database, localHost } from './database.mjs'
-import { check, invitation, outing, uuid } from './outings.mjs'
+import { check, invitation, outing, uuid } from '../supabase/functions/_shared/outings.mjs'
 
 const local = process.env.LOCAL_ONLY === '1'
 const port = Number(process.env.PORT || 8787)

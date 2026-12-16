@@ -1,6 +1,24 @@
 const el = selector => document.querySelector(selector)
 const buttons = document.querySelectorAll('form button[value]')
-const url = location.pathname.replace('/p/', '/api/guest/')
+const hosted = location.pathname.startsWith('/Plotwist/')
+const token = location.hash.slice(1)
+const url = hosted ? 'https://jrecbwewnacuuucqeysw.supabase.co/functions/v1/invites/guest'
+  : location.pathname.replace('/p/', '/api/guest/')
+
+// Safari can block cross-site cookies. Keep a random per-invite browser credential instead.
+function guestSession() {
+  const credential = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+    .replaceAll('+','-').replaceAll('/','_').slice(0,43)
+  try {
+    const key = 'plotwist-guest:' + token
+    const saved = localStorage.getItem(key)
+    if (saved && /^[\w-]{43}$/.test(saved)) return {credential:saved, remembered:true}
+    localStorage.setItem(key, credential)
+    return {credential, remembered:true}
+  } catch { return {credential, remembered:false} }
+}
+const session = hosted && guestSession()
+if (hosted) addEventListener('hashchange', () => location.reload())
 const activities = {coffee:'Get coffee',bowling:'Go bowling',food:'Grab a bite',nature:'Explore a park',arcade:'Hit the arcade',museum:'Visit a museum',theater:'See a show',library:'Browse a library','mini-golf':'Play mini golf',market:'Explore a market',beach:'Head to the beach',pool:'Play pool',cinema:'Catch a movie'}
 let coolingDown = false
 let current, selection, pending = false, editing = false
@@ -43,7 +61,7 @@ function render(plan,sent) {
     el('#send').textContent = saved ? 'Update response' : 'Send response'
   }
   el('#notice').textContent = changed || stale ? 'The plan changed. Confirm again.' :
-    sent && !plan.remembered ? 'Cookies are off. A new reply may count twice.' : ''
+    sent && !plan.remembered ? 'Browser storage is off. A new reply may count twice.' : ''
 }
 function clearFailure() {
   if (coolingDown) return
@@ -68,8 +86,9 @@ async function refresh(submission) {
     for (const item of el('form').elements) item.disabled = true
   }
   try {
-    const response = await fetch(url,{signal:AbortSignal.timeout(10000),...(submission && {
-      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(submission)
+    const body = hosted ? {token, credential:session.credential, reply:submission} : submission
+    const response = await fetch(url,{signal:AbortSignal.timeout(15000),...(body && {
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
     })})
     if (response.status === 409 || response.status === 410) {
       editing = false
@@ -82,7 +101,9 @@ async function refresh(submission) {
       return
     }
     if (!response.ok) throw response.status
-    render(await response.json(),Boolean(submission))
+    const plan = await response.json()
+    if (hosted) plan.remembered = session.remembered
+    render(plan,Boolean(submission))
   } catch (error) {
     const limited = error === 429
     const message = 'Too many tries. Try again in a minute.'

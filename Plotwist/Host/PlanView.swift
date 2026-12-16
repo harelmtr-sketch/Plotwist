@@ -26,6 +26,13 @@ struct PlanView: View {
                     .labelStyle(.iconOnly).frame(width: 44, height: 44)
             }.font(.title2).foregroundStyle(.white)
                 .confirmationDialog("Change plan", isPresented: $changes, titleVisibility: .visible) {
+                    if let link = store.link, plan.status != .draft {
+                        Button("Copy invite link") {
+                            UIPasteboard.general.setItems(
+                                [["public.utf8-plain-text": link.absoluteString]],
+                                options: [.localOnly: true, .expirationDate: Date.now.addingTimeInterval(600)])
+                        }
+                    }
                     Button("Reveal another destination") { store.search(reducedMotion: reduced) }
                     Button("Edit meeting time") { editTime() }
                     if plan.quest?.completed != true { Button("Edit quest") { store.questSheet = true } }

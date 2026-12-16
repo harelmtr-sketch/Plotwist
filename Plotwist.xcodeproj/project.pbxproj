@@ -156,6 +156,9 @@
 				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Pilot.plist;
+				PLOTWIST_ORIGIN = "https://harelmtr-sketch.github.io";
+				PLOTWIST_SUPABASE_URL = "https://jrecbwewnacuuucqeysw.supabase.co";
+				PLOTWIST_SUPABASE_KEY = "sb_publishable_7E8Qqy0HUAZzp6bfqRXz0Q_1FLqF6r4";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist uses your location to find things to do nearby.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -175,6 +178,9 @@
 				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Pilot.plist;
+				PLOTWIST_ORIGIN = "https://harelmtr-sketch.github.io";
+				PLOTWIST_SUPABASE_URL = "https://jrecbwewnacuuucqeysw.supabase.co";
+				PLOTWIST_SUPABASE_KEY = "sb_publishable_7E8Qqy0HUAZzp6bfqRXz0Q_1FLqF6r4";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist uses your location to find things to do nearby.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { database, localHost } from './database.mjs'
-import { outing, invitation } from './outings.mjs'
+import { outing, invitation } from '../supabase/functions/_shared/outings.mjs'
 
 test('host ownership, independent browsers, reconfirmation and terminal links',async t => {
   const db = await database(true)

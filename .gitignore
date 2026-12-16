@@ -9,3 +9,4 @@ supabase/.temp/
 web/node_modules/
 web/.env
 web/.local-data/
+web/pages/
