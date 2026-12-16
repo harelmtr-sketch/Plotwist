@@ -14,7 +14,7 @@ enum Budget: String, CaseIterable, Codable {
 }
 
 struct Activity: Identifiable {
-    enum Kind: String {
+    enum Kind: String, CaseIterable {
         case coffee, bowling, nature, food, cinema, pool, beach, arcade
         case museum, theater, library, market, miniGolf = "mini-golf"
 

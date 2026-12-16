@@ -1,5 +1,6 @@
 import Testing
 import MapKit
+import SwiftUI
 @testable import Plotwist
 
 struct OutingTests {
@@ -395,5 +396,25 @@ extension OutingTests {
         let roster = VoteRoster(plan: moved, headcount: 2)
         #expect(spots(roster) == [.host(.coming), .open(0), .open(1)])
         #expect(roster.coming == 1)
+    }
+}
+
+extension OutingTests {
+    @Test func everyCategoryHasItsOwnExactArtColor() {
+        let expected: [Activity.Kind: UInt32] = [
+            .bowling: 0xFF5A5A, .coffee: 0xC8966A, .nature: 0x4CC97A, .food: 0xFF9A3C,
+            .cinema: 0xB784FF, .pool: 0x35C2B0, .beach: 0x4AA8FF, .arcade: 0xFF6FB5,
+            .museum: 0x8F9BFF, .miniGolf: 0xA8E05F, .market: 0xF0C65A, .theater: 0xD88FE5,
+            .library: 0x65D6EA,
+        ]
+        #expect(Set(expected.keys) == Set(Activity.Kind.allCases))
+        let rendered = Activity.Kind.allCases.map { kind in
+            let color = kind.artColor.resolve(in: EnvironmentValues())
+            let hex = [color.red, color.green, color.blue].reduce(UInt32(0)) { $0 << 8 | UInt32(($1 * 255).rounded()) }
+            #expect(hex == expected[kind], "\(kind)")
+            #expect(color.opacity == 1)
+            return hex
+        }
+        #expect(Set(rendered).count == Activity.Kind.allCases.count)
     }
 }
