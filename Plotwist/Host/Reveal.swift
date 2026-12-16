@@ -24,49 +24,51 @@ struct Reveal: View {
 
     private var doorway: some View {
         @Bindable var store = store
-        return GeometryReader { box in
-            let width = min(252, box.size.width * 0.7, box.size.height * 0.39)
-            ZStack(alignment: .top) {
-                Color.canvas.ignoresSafeArea()
-                DoorScene(width: width)
-                    .padding(.top, 71)
-                VStack(spacing: 8) {
-                    Spacer()
-                    if store.completedNotice {
-                        Button("Adventure added to History. View history") {
-                            store.tab = .history; store.completedNotice = false
-                        }.font(.subheadline)
-                    }
-                    if let error = store.error, store.phase == .idle {
-                        Text(error).foregroundStyle(Color.mist).font(.subheadline)
-                        if store.needsLocation {
-                            Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
-                        }
-                    }
-                    if (store.phase == .idle && store.journal.candidate == nil) || store.phase == .finding {
-                        Button {
-                            if store.phase == .finding { store.stopSearch() }
-                            else if store.needsLocation { store.quickPanel = true }
-                            else { store.search(reducedMotion: reduced) }
-                        } label: {
-                            HStack(spacing: 8) {
-                                if store.phase == .finding { ProgressView().tint(Color.canvas) }
-                                Text(actionTitle)
-                            }
-                        }.buttonStyle(GoldButton())
-                            .accessibilityHint(store.phase == .finding ? "Tap to stop searching" : "")
-                    }
-                }.padding(.horizontal, 20).padding(.bottom, 16)
-                if store.quickPanel {
-                    Color.black.opacity(0.5).ignoresSafeArea()
-                        .onTapGesture { store.quickPanel = false }
-                        .accessibilityLabel("Close preferences")
+        return ZStack(alignment: .top) {
+            Color.canvas.ignoresSafeArea()
+            VStack(spacing: 0) {
+                summary.hidden().accessibilityHidden(true)
+                GeometryReader { space in
+                    let width = min(252, space.size.width * 0.7, space.size.height * 0.57)
+                    DoorScene(width: width)
+                        .position(x: space.size.width / 2, y: space.size.height / 2)
                 }
-                VStack(spacing: 6) {
-                    summary
-                    if store.quickPanel { QuickPanel(filters: $store.journal.filters) }
-                }.padding(.horizontal, 20)
+                if store.completedNotice {
+                    Button("Adventure added to History. View history") {
+                        store.tab = .history; store.completedNotice = false
+                    }.font(.subheadline)
+                }
+                if let error = store.error, store.phase == .idle {
+                    Text(error).foregroundStyle(Color.mist).font(.subheadline)
+                    if store.needsLocation {
+                        Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
+                    }
+                }
+                let actionable = (store.phase == .idle && store.journal.candidate == nil) || store.phase == .finding
+                Button {
+                    if store.phase == .finding { store.stopSearch() }
+                    else if store.needsLocation { store.quickPanel = true }
+                    else { store.search(reducedMotion: reduced) }
+                } label: {
+                    HStack(spacing: 8) {
+                        if store.phase == .finding { ProgressView().tint(Color.canvas) }
+                        Text(actionTitle)
+                    }
+                }.buttonStyle(GoldButton(compact: true))
+                    .accessibilityHint(store.phase == .finding ? "Tap to stop searching" : "")
+                .opacity(actionable ? 1 : 0)
+                .allowsHitTesting(actionable)
+                .accessibilityHidden(!actionable)
+            }.padding(.horizontal, 20).padding(.bottom, 34)
+            if store.quickPanel {
+                Color.black.opacity(0.5).ignoresSafeArea()
+                    .onTapGesture { store.quickPanel = false }
+                    .accessibilityLabel("Close preferences")
             }
+            VStack(spacing: 6) {
+                summary
+                if store.quickPanel { QuickPanel(filters: $store.journal.filters) }
+            }.padding(.horizontal, 20)
         }
         .sensoryFeedback(.impact(weight: .light), trigger: store.quickPanel) { _, showing in
             showing && store.journal.filters.haptics
@@ -103,6 +105,31 @@ struct Reveal: View {
     }
 }
 
+struct DoorLight: View {
+    let phase: HostStore.Phase
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    private var settings: (intensity: Double, spread: CGFloat) {
+        switch phase {
+        case .idle: (0.24, 1.58)
+        case .finding: (0.48, 1.84)
+        case .opening, .popping: (0.56, 2.25)
+        }
+    }
+
+    var body: some View {
+        Ellipse()
+            .fill(.ellipticalGradient(colors: [.twist, .twist.opacity(0.65), .clear], center: .center))
+            .scaleEffect(settings.spread)
+            .blur(radius: 18)
+            .opacity(settings.intensity)
+            .blendMode(.screen)
+            .compositingGroup()
+            .animation(reduced ? nil : .easeInOut(duration: 0.36), value: phase)
+            .allowsHitTesting(false)
+    }
+}
+
 private struct DoorScene: View {
     let width: CGFloat
     @Environment(HostStore.self) private var store
@@ -110,30 +137,21 @@ private struct DoorScene: View {
     @Environment(\.scenePhase) private var scene
     private var revealed: Bool { store.phase == .idle && store.journal.candidate != nil }
     private var beams: Bool { !reduced && (store.phase == .opening || store.phase == .popping) }
-    private var light: String {
-        if revealed { return "behind-sheet" }
-        if beams { return "open" }
-        return store.phase == .finding ? "searching" : "idle"
-    }
-
     var body: some View {
         let k = width / 240
         let sway = store.phase == .idle && !revealed && store.tab == .reveal && !store.quickPanel && !store.preferences && scene == .active && !reduced
         Button { store.search(reducedMotion: reduced) } label: {
             MysteryDoor(phase: store.phase, idleSway: sway, room: true, revealed: revealed)
                 .frame(width: width, height: 372 * k)
-                .background(alignment: .top) {
-                    ZStack {
-                        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !sway)) { tick in
-                            let cycle = sin(tick.date.timeIntervalSinceReferenceDate * .pi / 2)
-                            Image("door-room-light-" + light).resizable()
-                                .opacity(sway ? 0.92 + 0.08 * cycle : 1)
-                        }
-                        if beams { Image("door-beams").resizable().transition(.opacity) }
+                .background {
+                    DoorLight(phase: revealed ? .opening : store.phase)
+                    if beams {
+                        Image("door-beams").resizable()
+                            .frame(width: 480 * k, height: 760 * k)
+                            .offset(y: 104 * k)
+                            .transition(.opacity)
+                            .allowsHitTesting(false)
                     }
-                    .frame(width: 480 * k, height: 760 * k).offset(y: -90 * k)
-                    .animation(reduced ? nil : .easeInOut(duration: 0.55), value: beams)
-                    .allowsHitTesting(false)
                 }
                 .overlay {
                     if store.phase == .popping, !reduced, let candidate = store.journal.candidate {

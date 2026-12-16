@@ -24,6 +24,7 @@ struct LocationButton: ButtonStyle {
 }
 
 struct GoldButton: ButtonStyle {
+    var compact = false
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     func makeBody(configuration: Configuration) -> some View {
@@ -32,7 +33,7 @@ struct GoldButton: ButtonStyle {
         return configuration.label
             .font(.subheadline.weight(.medium))
             .foregroundStyle(Color.canvas)
-            .frame(maxWidth: .infinity).padding(.vertical, 16).frame(minHeight: 54)
+            .frame(maxWidth: .infinity).padding(.vertical, compact ? 13 : 16).frame(minHeight: compact ? 48 : 54)
             .background(Color.twist, in: Capsule())
             .brightness(reduced && pressed ? -0.12 : 0)
             .scaleEffect(pressed && !reduced ? 0.92 : 1)
