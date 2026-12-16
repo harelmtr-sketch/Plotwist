@@ -37,8 +37,10 @@ struct PlanView: View {
             if plan.status == .confirmed {
                 Label("Confirmed", systemImage: "checkmark").foregroundStyle(Color.positive)
                 if let time = plan.meetingAt, time < .now { Text("Did this happen?") }
+            } else if plan.status == .proposed && !plan.replies.isEmpty {
+                Text("Proposed").foregroundStyle(Color.mist)
             } else if plan.previousCount > 0 {
-                Text(plan.replies.isEmpty ? "Plan changed · Waiting for new replies" : "Plan changed")
+                Text("Plan changed · Waiting for new replies")
                     .foregroundStyle(Color.mist)
             }
             if store.offline {

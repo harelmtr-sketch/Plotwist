@@ -2,6 +2,7 @@ const el = selector => document.querySelector(selector)
 const buttons = document.querySelectorAll('form button[value]')
 const url = location.pathname.replace('/p/', '/api/guest/')
 const activities = {coffee:'Get coffee',bowling:'Go bowling',food:'Grab a bite',nature:'Explore a park',arcade:'Hit the arcade',beach:'Head to the beach',pool:'Play pool',cinema:'Catch a movie'}
+let coolingDown = false
 let current, selection, pending = false, editing = false
 function select(value) {
   selection = value
@@ -45,12 +46,13 @@ function render(plan,sent) {
     sent && !plan.remembered ? 'Cookies are off. A new reply may count twice.' : ''
 }
 function clearFailure() {
+  if (coolingDown) return
   el('#failure').textContent = ''
   el('#send').textContent = current?.own?.revision === current?.revision ? 'Update response' : 'Send response'
 }
 
 async function refresh(submission) {
-  if (pending) return
+  if (pending || (submission && coolingDown)) return
   pending = true
   el('#retry').hidden = true
   el('#notice').textContent = ''
@@ -88,7 +90,15 @@ async function refresh(submission) {
       el('#failure').classList.toggle('limited', limited)
       el('#failure').textContent = limited ? message : error === 400 ? 'Check your display name.' :
         error instanceof TypeError ? 'Not sent. Check your connection.' : 'Couldn’t confirm your reply. Try again.'
-      el('#send').textContent = 'Try again'
+      if (limited) {
+        coolingDown = true
+        el('#send').textContent = 'Send response'
+        setTimeout(() => {
+          coolingDown = false
+          el('#send').disabled = pending
+          if (!pending) clearFailure()
+        }, 60000)
+      } else el('#send').textContent = 'Try again'
     } else {
       el('#notice').textContent = limited ? message : 'Couldn’t load the plan. Check your connection.'
       el('#retry').hidden = false
@@ -98,6 +108,7 @@ async function refresh(submission) {
     el('#send').removeAttribute('aria-busy')
     pending = false
     for (const item of el('form').elements) item.disabled = false
+    el('#send').disabled = coolingDown
   }
 }
 for (const button of buttons) button.onclick = () => {
@@ -105,7 +116,7 @@ for (const button of buttons) button.onclick = () => {
   clearFailure()
   select(button.value)
   el('#notice').textContent = ''
-  if (current.own && el('input').value === current.own.name) {
+  if (!coolingDown && current.own && el('input').value === current.own.name) {
     el('#identity').hidden = true
     refresh({name:current.own.name,answer:selection,revision:current.revision})
   } else if (!el('input').value) el('input').focus()
