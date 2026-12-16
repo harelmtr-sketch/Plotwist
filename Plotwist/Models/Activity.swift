@@ -1,6 +1,6 @@
 import MapKit
 
-enum Budget: String, CaseIterable {
+enum Budget: String, CaseIterable, Codable {
     case any = "Any", free = "Free", low = "Low", flexible = "Flexible"
 
     var hint: String? {
@@ -16,9 +16,19 @@ enum Budget: String, CaseIterable {
 struct Activity: Identifiable {
     enum Kind: String {
         case coffee, bowling, nature, food, cinema, pool, beach, arcade
-        case museum, theater, library
+        case museum, theater, library, market, miniGolf = "mini-golf"
 
-        static let outings = Activity.wheel.map(\.id) + [Self.museum, .theater, .library]
+        static let outings = Activity.wheel.map(\.id) + [Self.museum, .theater, .library, .market, .miniGolf]
+
+        var displayName: String {
+            switch self {
+            case .miniGolf: "Mini golf"
+            case .pool: "Billiards"
+            case .beach: "Beach"
+            case .nature: "Park"
+            default: rawValue.capitalized
+            }
+        }
 
         var search: (query: String, categories: [MKPointOfInterestCategory]) {
             return switch self {
@@ -31,9 +41,16 @@ struct Activity: Identifiable {
             case .beach: ("Beach", [.beach])
             case .arcade: ("Video arcade", [])
             case .museum: ("Museum", [.museum])
+            case .market: ("Farmers market", [.foodMarket])
+            case .miniGolf: ("Miniature golf", miniGolfCategories)
             case .theater: ("Performing arts theater", [.theater])
             case .library: ("Public library", [.library])
             }
+        }
+
+        private var miniGolfCategories: [MKPointOfInterestCategory] {
+            if #available(iOS 18, *) { return [.miniGolf] }
+            return []
         }
 
         private var bowlingCategories: [MKPointOfInterestCategory] {
@@ -44,8 +61,8 @@ struct Activity: Identifiable {
         var budgetHint: Budget {
             switch self {
             case .nature, .beach, .library: .free
-            case .coffee, .food, .pool: .low
-            case .bowling, .cinema, .arcade, .theater, .museum: .flexible
+            case .coffee, .food, .pool, .market: .low
+            case .bowling, .cinema, .arcade, .theater, .museum, .miniGolf: .flexible
             }
         }
     }
@@ -73,6 +90,11 @@ extension Activity.Kind {
         if let category, !search.categories.isEmpty, !search.categories.contains(category) { return false }
         let words = name.lowercased().split { !$0.isLetter }
         switch self {
+        case .miniGolf:
+            if #available(iOS 18, *), category == .miniGolf { return true }
+            return words.contains("golf") && (words.contains("mini") || words.contains("miniature"))
+        case .market:
+            return category == .foodMarket && (words.contains("greenmarket") || words.contains("farmers") || words.contains("farmer"))
         case .museum, .theater, .library:
             return category != nil
         case .nature:

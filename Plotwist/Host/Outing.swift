@@ -133,6 +133,11 @@ struct Filters: Codable {
     var transport = Transportation.drive
     var excluded: Set<Activity.Kind> = []
     var preferFree = false
+    private(set) var budgetPreference: Budget? = nil
+    var budget: Budget {
+        get { budgetPreference ?? (preferFree ? .free : .any) }
+        set { budgetPreference = newValue; preferFree = newValue == .free }
+    }
     var haptics = true
     var partySize: Int?
     var headcount: Int { partySize ?? 2 }
@@ -145,8 +150,10 @@ struct Filters: Codable {
             return PlacePicker.eligible(places, radius: radius, excluding: ids)
         }
         var rng = SystemRandomNumberGenerator()
-        let free = eligible.indices.filter { !eligible[$0].isEmpty && Activity.Kind.outings[$0].budgetHint == .free }
-        guard let index = (preferFree ? free.randomElement() : nil) ?? PlacePicker.category(in: eligible, using: &rng),
+        let preferred = eligible.indices.filter {
+            !eligible[$0].isEmpty && Activity.Kind.outings[$0].budgetHint == budget
+        }
+        guard let index = preferred.randomElement() ?? PlacePicker.category(in: eligible, using: &rng),
             let place = PlacePicker.candidate(from: eligible[index], using: &rng)
         else { return nil }
         let destination = Destination(

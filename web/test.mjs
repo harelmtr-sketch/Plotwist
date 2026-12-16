@@ -81,7 +81,7 @@ test('public origins require an HTTPS domain with no credentials, path or loopba
 test('party size is independent of invites, revision and confirmation', async t => {
   const db = await database(true)
   t.after(() => db.close())
-  for (const category of ['museum','library','theater']) {
+  for (const category of ['museum','library','theater','mini-golf','market']) {
     const id = randomUUID()
     const host = data => db.transaction(tx => outing(tx,localHost,id,'test',data))
     const plan = await host({version:0,status:'proposed',partySize:6,timeZone:'UTC',

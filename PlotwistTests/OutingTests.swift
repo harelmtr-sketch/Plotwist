@@ -174,3 +174,18 @@ extension OutingTests {
         #expect(edited.applying(.complete(questDone: false))?.partySize == 1)
     }
 }
+
+extension OutingTests {
+    @MainActor @Test func budgetPrioritizesEligibleCategoriesWithFallback() throws {
+        var filters = Filters(preferFree: true)
+        #expect(filters.budget == .free)
+        let cafe = Place(name: "Cafe", point: park.point, distance: 20)
+        let garden = Place(name: "Garden", point: park.point, distance: 40)
+        let options = [[cafe], [], [garden]]
+        #expect(filters.pick(options, excluding: [])?.destination.category == .nature)
+        filters.budget = .low
+        let restored = try JSONDecoder().decode(Filters.self, from: JSONEncoder().encode(filters))
+        #expect(restored.pick(options, excluding: [])?.destination.category == .coffee)
+        #expect(restored.pick(options, excluding: [cafe.id])?.destination.category == .nature)
+    }
+}

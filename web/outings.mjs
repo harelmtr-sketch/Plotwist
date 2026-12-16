@@ -12,7 +12,7 @@ function label(value, length) {
 }
 function snapshot(body) {
   const { destination: d, meetingAt, timeZone, quest } = body
-  check(d && ['coffee','bowling','nature','food','cinema','pool','beach','arcade','museum','theater','library'].includes(d.category))
+  check(d && ['coffee','bowling','nature','food','cinema','pool','beach','arcade','museum','theater','library','mini-golf','market'].includes(d.category))
   if (body.partySize !== undefined) check(Number.isSafeInteger(body.partySize) && body.partySize > 0)
   check(Number.isFinite(d.latitude) && Math.abs(d.latitude) <= 90)
   check(Number.isFinite(d.longitude) && Math.abs(d.longitude) <= 180)

@@ -42,3 +42,18 @@ struct CategoryTests {
         #expect(UIImage(systemName: kind.art) != nil)
     }
 }
+
+@MainActor @Test func marketAndMiniGolfRejectUnrelatedSearchResults() throws {
+    #expect(Activity.Kind.market.accepts(name: "Union Square Greenmarket", category: .foodMarket))
+    #expect(!Activity.Kind.market.accepts(name: "Market Crates", category: .restaurant))
+    #expect(!Activity.Kind.market.accepts(name: "Gastro Market", category: .foodMarket))
+    #expect(Activity.Kind.miniGolf.accepts(name: "Pier 25 Mini Golf", category: nil))
+    #expect(!Activity.Kind.miniGolf.accepts(name: "High Line Comedy Club", category: .theater))
+    if #available(iOS 18, *) {
+        #expect(Activity.Kind.miniGolf.accepts(name: "Puttery", category: .miniGolf))
+    }
+    for kind in [Activity.Kind.market, .miniGolf, .museum] {
+        let image = try #require(kind.illustration)
+        #expect(image.size == CGSize(width: 240, height: 372))
+    }
+}
