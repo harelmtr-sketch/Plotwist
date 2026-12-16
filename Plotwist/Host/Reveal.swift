@@ -111,9 +111,9 @@ struct DoorLight: View {
 
     private var settings: (intensity: Double, spread: CGFloat) {
         switch phase {
-        case .idle: (0.16, 1.06)
-        case .finding: (0.26, 1.22)
-        case .opening, .popping: (0.34, 1.42)
+        case .idle: (0.085, 1.06)
+        case .finding: (0.14, 1.22)
+        case .opening, .popping: (0.20, 1.42)
         }
     }
 
@@ -123,9 +123,9 @@ struct DoorLight: View {
             let h = box.size.height
             // Match the 208 pt opening and the sill on the 240 × 372 artboard.
             let sill = h * 350 / 372
-            let reach = h * 0.32
+            let reach = h * 0.48
             ZStack {
-                LinearGradient(colors: [.twist, .twist.opacity(0.38), .clear],
+                LinearGradient(colors: [.floorLight, .floorLight.opacity(0.45), .clear],
                                startPoint: .top, endPoint: .bottom)
                     .frame(width: w * 1.6, height: reach)
                     .mask {
@@ -138,10 +138,10 @@ struct DoorLight: View {
                             path.closeSubpath()
                         }
                     }
-                    .blur(radius: w * 0.055)
+                    .blur(radius: w * 0.025)
                     .position(x: w / 2, y: sill + reach / 2)
                 Ellipse()
-                    .fill(.ellipticalGradient(colors: [.twist, .clear]))
+                    .fill(.ellipticalGradient(colors: [.floorLight, .clear]))
                     .frame(width: w * 1.18, height: h * 0.17)
                     .position(x: w / 2, y: sill)
                     .blur(radius: 6)
@@ -150,7 +150,7 @@ struct DoorLight: View {
             .blendMode(.screen)
             .compositingGroup()
         }
-        .animation(reduced ? nil : .easeInOut(duration: 0.38), value: phase)
+        .animation(reduced ? nil : .easeOut(duration: 0.50), value: phase)
         .allowsHitTesting(false)
     }
 }
@@ -166,7 +166,7 @@ private struct DoorScene: View {
         let sway = store.phase == .idle && !revealed && store.tab == .reveal && !store.quickPanel && !store.preferences && scene == .active && !reduced
         Button { store.search(reducedMotion: reduced) } label: {
             MysteryDoor(
-                phase: store.phase, idleSway: sway, room: true, revealed: revealed,
+                phase: store.phase, idleSway: sway, revealed: revealed,
                 category: store.phase == .popping || revealed ? store.journal.candidate?.destination.category : nil)
                 .frame(width: width, height: 372 * k)
                 .background {
@@ -184,6 +184,8 @@ struct CategoryArt: View {
     let kind: Activity.Kind
     var width: CGFloat = 190
     var body: some View {
-        MysteryDoor(category: kind).frame(width: width).frame(maxWidth: .infinity)
+        MysteryDoor(category: kind).frame(width: width)
+            .background { DoorLight(phase: .opening) }
+            .frame(maxWidth: .infinity)
     }
 }

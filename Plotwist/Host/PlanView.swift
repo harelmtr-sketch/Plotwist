@@ -75,7 +75,7 @@ struct PlanView: View {
                     Label("Locked in", systemImage: "lock.fill")
                         .foregroundStyle(Color.twist).font(.subheadline.weight(.semibold))
                 }
-                MysteryDoor(room: true, revealed: true, category: plan.destination.category)
+                MysteryDoor(revealed: true, category: plan.destination.category)
                     .frame(width: 180, height: 279)
                     .background { DoorLight(phase: .opening) }
                 Text(plan.destination.name)

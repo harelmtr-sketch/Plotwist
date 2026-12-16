@@ -39,8 +39,12 @@ extension Activity.Kind {
     }
 }
 
-private extension Color {
-    init(hex: UInt32) {
+extension Color {
+    static let floorLight = Color(hex: 0xF4E7CF)
+    static let interior = Color(hex: 0x3A352D)
+    static let sill = Color(hex: 0x7A705F)
+
+    fileprivate init(hex: UInt32) {
         self.init(
             .sRGB,
             red: Double(hex >> 16 & 0xFF) / 255,

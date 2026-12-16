@@ -115,20 +115,10 @@ struct CategoryBadge: View {
     }
 }
 
-struct ApertureShade: View {
-    var body: some View {
-        Rectangle().fill(.ellipticalGradient(
-            colors: [.canvas.opacity(0.39), .canvas.opacity(0.58), .canvas],
-            center: UnitPoint(x: 0.5, y: 0.82), startRadiusFraction: 0, endRadiusFraction: 0.52))
-        .allowsHitTesting(false)
-    }
-}
-
 struct MysteryDoor: View {
     var phase: HostStore.Phase = .idle
     var idleSway = false
     var angle = 12.0
-    var room = false
     var revealed = false
     @Environment(\.scenePhase) private var scene
     var category: Activity.Kind?
@@ -141,32 +131,18 @@ struct MysteryDoor: View {
         ZStack {
             Image("door-aperture-dark").resizable()
             ZStack {
-                Color.twist
+                Color.sill
+                Color.interior.opacity(open ? 1 : 0)
                 if let category {
-                    Group {
-                        if let image = category.illustration {
-                            Image(uiImage: image).resizable()
-                        } else {
-                            GeometryReader { box in
-                                Image(systemName: category.art).resizable().scaledToFit()
-                                    .foregroundStyle(Color.canvas)
-                                    .frame(width: box.size.width * 0.54, height: box.size.height * 0.37)
-                                    .position(x: box.size.width * 0.53, y: box.size.height * 0.66)
-                            }
-                        }
+                    GeometryReader { box in
+                        CategoryGlyph(kind: category)
+                            .frame(width: box.size.width * 0.74, height: box.size.height * 0.52)
+                            .position(x: box.size.width * 0.53, y: box.size.height * 0.64)
                     }
-                    .transition(reduced ? .opacity : .scale(scale: 0.92).combined(with: .opacity))
                 }
-                ApertureShade().opacity(open ? 1 : 0)
-                    .animation(reduced ? nil : .easeOut(duration: 0.16), value: open)
             }
             .mask { Image("door-light-aperture").resizable() }
-            .animation(reduced ? nil : .spring(duration: 0.46, bounce: 0.06), value: category)
-            if !room {
-                Image("door-light-floor-ajar").resizable().opacity(open ? 0 : 1)
-                Image("door-light-floor-open").resizable().opacity(open ? 1 : 0)
-            }
-            Image("door-light-threshold").resizable()
+            Image("door-light-threshold").renderingMode(.template).resizable().foregroundStyle(Color.sill)
             Image("door-frame").resizable()
             let swaying = idleSway && !reduced && phase == .idle && scene == .active
             TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !swaying)) { tick in
@@ -188,7 +164,7 @@ struct MysteryDoor: View {
         }
         .aspectRatio(240 / 372, contentMode: .fit)
         .onChange(of: phase, initial: true) { turning = phase == .finding }
-        .animation(reduced ? nil : .easeInOut(duration: open ? 0.74 : 0.18), value: open)
+        .animation(reduced ? nil : .easeOut(duration: open ? 0.50 : 0.18), value: open)
         .accessibilityHidden(true)
     }
 }
