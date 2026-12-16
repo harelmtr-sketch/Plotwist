@@ -1,10 +1,11 @@
 import SwiftUI
 
 enum ParticipantStatus: Equatable {
-    case waiting, ready, pending, like, dislike
+    case waiting, ready, pending, like, dislike, unavailable
 
     var symbol: String {
         switch self {
+        case .unavailable: "minus"
         case .waiting: "clock"
         case .ready: "checkmark"
         case .pending: "ellipsis"
@@ -15,6 +16,7 @@ enum ParticipantStatus: Equatable {
 
     var label: String {
         switch self {
+        case .unavailable: "Unavailable"
         case .waiting: "Waiting"
         case .ready: "Ready"
         case .pending: "Vote pending"
@@ -25,7 +27,7 @@ enum ParticipantStatus: Equatable {
 
     var color: Color {
         switch self {
-        case .waiting, .pending: Color(white: 0.43)
+        case .waiting, .pending, .unavailable: Color(white: 0.43)
         case .ready, .like: AppTheme.green
         case .dislike: AppTheme.red
         }

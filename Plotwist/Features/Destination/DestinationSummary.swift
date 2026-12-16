@@ -4,10 +4,6 @@ struct DestinationSummary: View {
     let activity: Activity
     let place: Place?
 
-    static func historical(on date: Date) -> Self {
-        let day = Calendar.current.ordinality(of: .day, in: .era, for: date) ?? 0
-        return Self(activity: Activity.wheel[day % Activity.wheel.count], place: nil)
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {

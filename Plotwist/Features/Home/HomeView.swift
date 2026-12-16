@@ -142,12 +142,7 @@ struct HomeView: View {
             .accessibilityHidden(!isToday)
 
             if !isToday {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Sample past adventure")
-                        .font(AppTheme.font(.subheadline))
-                        .foregroundStyle(AppTheme.secondary)
-                    DestinationSummary.historical(on: date)
-                }
+                Text("No adventures on this date.")
             }
         }
     }

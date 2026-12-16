@@ -1,0 +1,1 @@
+{"name":"plotwist-invitations","private":true,"type":"module","scripts":{"test":"node --test test.mjs","local":"LOCAL_ONLY=1 node server.mjs"},"dependencies":{"pg":"^8.23.1"},"devDependencies":{"@electric-sql/pglite":"^0.6.3"}}

@@ -1,0 +1,3 @@
+[functions.invites]
+# Guests have no account. The handler validates host bearer tokens with Auth.
+verify_jwt = false

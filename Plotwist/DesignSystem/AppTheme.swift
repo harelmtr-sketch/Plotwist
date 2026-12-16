@@ -18,3 +18,38 @@ enum AppTheme {
         .system(style, design: .rounded, weight: weight)
     }
 }
+
+extension Activity.Kind {
+    var artColor: Color {
+        switch self {
+        case .bowling: Color(hex: 0xFF5A5A)
+        case .coffee: Color(hex: 0xC8966A)
+        case .nature: Color(hex: 0x4CC97A)
+        case .food: Color(hex: 0xFF9A3C)
+        case .cinema: Color(hex: 0xB784FF)
+        case .pool: Color(hex: 0x35C2B0)
+        case .beach: Color(hex: 0x4AA8FF)
+        case .arcade: Color(hex: 0xFF6FB5)
+        case .museum: Color(hex: 0x8F9BFF)
+        case .miniGolf: Color(hex: 0xA8E05F)
+        case .market: Color(hex: 0xF0C65A)
+        case .theater: Color(hex: 0xD88FE5)
+        case .library: Color(hex: 0x65D6EA)
+        }
+    }
+}
+
+extension Color {
+    static let floorLight = Color(hex: 0xF4E7CF)
+    static let interior = Color(hex: 0x3A352D)
+    static let sill = Color(hex: 0x7A705F)
+
+    fileprivate init(hex: UInt32) {
+        self.init(
+            .sRGB,
+            red: Double(hex >> 16 & 0xFF) / 255,
+            green: Double(hex >> 8 & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
+    }
+}

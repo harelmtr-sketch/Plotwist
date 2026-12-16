@@ -16,11 +16,19 @@ final class CityResolver {
             let location = CLLocation(latitude: point.latitude, longitude: point.longitude)
             let result = try await geocoder.reverseGeocodeLocation(location, preferredLocale: Locale(identifier: "en_US"))
             guard let locality = result.first?.locality, let code = result.first?.isoCountryCode else { return nil }
-            let city = CityKey(locality: locality, countryCode: code)
+            let city = Self.city(locality: locality, region: result.first?.administrativeArea, code: code)
             cache[key] = city
             return city
         } catch {
             return nil
         }
+    }
+}
+
+extension CityResolver {
+    static func city(locality: String, region: String?, code: String) -> CityKey {
+        let tokyo = code == "JP" && ["Tokyo", "Tokyo-to", "東京都"].contains(region ?? "")
+        let ward = ["-ku", " Ward", "区"].contains { locality.hasSuffix($0) }
+        return CityKey(locality: tokyo && ward ? "Tokyo" : locality, countryCode: code)
     }
 }

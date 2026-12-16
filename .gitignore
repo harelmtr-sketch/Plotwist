@@ -4,3 +4,9 @@ xcuserdata/
 .DS_Store
 
 supabase/.temp/
+
+.audit/
+web/node_modules/
+web/.env
+web/.local-data/
+web/pages/
