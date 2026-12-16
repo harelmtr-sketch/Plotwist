@@ -11,122 +11,18 @@ struct PlanView: View {
 
     @State private var questDone = false
     @State private var changes = false
+    @State private var showDetails = false
 
     var body: some View {
         Group {
-            HStack(spacing: 8) {
-                Text(plan.status == .draft ? "Your plan" : "Your outing").font(.largeTitle.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                if plan.status != .draft {
-                    Button("Share again", systemImage: "square.and.arrow.up") { shareAgain() }
-                        .labelStyle(.iconOnly).frame(width: 44, height: 44)
-                }
-                Button("Change plan", systemImage: "ellipsis.circle") { changes = true }
-                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
-            }.font(.title2).foregroundStyle(.white)
-                .confirmationDialog("Change plan", isPresented: $changes, titleVisibility: .visible) {
-                    if let link = store.link, plan.status != .draft {
-                        Button("Copy invite link") {
-                            UIPasteboard.general.setItems(
-                                [["public.utf8-plain-text": link.absoluteString]],
-                                options: [.localOnly: true, .expirationDate: Date.now.addingTimeInterval(600)])
-                        }
-                    }
-                    Button("Reveal another destination") { store.search(reducedMotion: reduced) }
-                    Button("Edit meeting time") { editTime() }
-                    if plan.quest?.completed != true { Button("Edit quest") { store.questSheet = true } }
-                    Button("Preferences") { store.preferences = true }
-                    Button(plan.status == .draft ? "Discard draft" : "Cancel outing", role: .destructive) {
-                        cancelling = true
-                    }
-                }
-            if plan.status == .confirmed {
-                Label("Confirmed", systemImage: "checkmark").foregroundStyle(Color.positive)
-                if let time = plan.meetingAt, time < .now { Text("Did this happen?") }
-            } else if plan.status == .proposed && !plan.replies.isEmpty {
-                Text("Proposed").foregroundStyle(Color.mist)
-            } else if plan.previousCount > 0 {
-                Text("Plan changed · Waiting for new replies")
-                    .foregroundStyle(Color.mist)
-            }
-            if store.offline {
-                Button("Offline · Retry sync") { Task { await store.refresh() } }
-            }
-            HStack(alignment: .top, spacing: 16) {
-                CategoryBadge(category: plan.destination.category)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(plan.destination.category.title + (plan.version == 0 ? "" : " " + plan.destination.name)).font(
-                        .headline
-                    ).foregroundStyle(.white)
-                    if plan.status == .draft { Text(plan.destination.name) } else { Text(plan.timeLabel) }
-                    if let size = plan.partyLabel { Text(size).foregroundStyle(Color.mist) }
-                    Text(plan.destination.address)
-                    Button {
-                        plan.destination.place.getDirections(by: store.journal.filters.transport)
-                    } label: {
-                        HStack(spacing: 8) {
-                            Text("Directions"); Image(systemName: "arrow.up.right")
-                        }
-                    }.foregroundStyle(Color.twist).frame(minHeight: 44)
-                }.font(.subheadline).foregroundStyle(Color.mist)
-            }
-            Divider()
-            if plan.status == .draft {
-                Button {
-                    editTime()
-                } label: {
-                    HStack {
-                        Label(plan.timeLabel, systemImage: "clock").foregroundStyle(.white)
-                        Spacer()
-                        Text(plan.meetingAt == nil ? "Set a time" : "Edit")
-                        Image(systemName: "chevron.right").foregroundStyle(Color.mist)
-                    }.frame(minHeight: 44)
-                }
-                Divider()
+            if plan.status == .confirmed && !showDetails {
+                locked
             } else {
-                attendance
-            }
-            if let quest = plan.quest {
-                Button {
-                    store.questSheet = true
-                } label: {
-                    if plan.status == .draft {
-                        PaperTag(text: quest.text, compact: true)
-                    } else {
-                        HStack(spacing: 12) {
-                            Image(systemName: quest.completed ? "checkmark.circle" : "key.horizontal")
-                            Text(quest.text).lineLimit(2)
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                        }.foregroundStyle(.white).frame(minHeight: 44)
-                    }
-                }.multilineTextAlignment(.leading).disabled(quest.completed)
-                if plan.status == .draft && !quest.completed {
-                    Button("Edit quest") { store.questSheet = true }.frame(minHeight: 44)
-                }
-            } else {
-                Button("Add a side quest", systemImage: "key.horizontal") { store.questSheet = true }.frame(
-                    minHeight: 44)
-            }
-            Spacer(minLength: 8)
-            if store.saving { ProgressView().frame(maxWidth: .infinity) }
-            if plan.status == .draft {
-                Text(
-                    InvitationService.local
-                        ? "Local test link · Only available on this Mac." : "Anyone with the link can view and respond."
-                )
-                .font(.footnote).foregroundStyle(Color.mist).frame(maxWidth: .infinity)
-                Button("Share plan") {
-                    Task { await store.sharePlan() }
-                }.buttonStyle(GoldButton())
-            } else if plan.status == .confirmed {
-                Button("Complete adventure") { finishing = true }.buttonStyle(GoldButton())
-            } else {
-                Button("Confirm outing") { Task { await store.apply(.confirm) } }.buttonStyle(GoldButton())
+                details
             }
         }
         .disabled(store.saving)
+        .onChange(of: plan.status) { showDetails = false }
         .confirmationDialog(
             "Cancel this outing? It won’t appear in History.", isPresented: $cancelling, titleVisibility: .visible
         ) {
@@ -166,6 +62,145 @@ struct PlanView: View {
                     ToolbarItem(placement: .confirmationAction) { Button("Save") { saveTime(time) } }
                 }.disabled(store.saving)
             }
+        }
+    }
+
+    @ViewBuilder private var locked: some View {
+        Label("Locked in", systemImage: "lock.fill")
+            .font(.subheadline.weight(.semibold)).foregroundStyle(Color.twist)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .overlay(alignment: .trailing) {
+                Button("Outing details", systemImage: "ellipsis.circle") { showDetails = true }
+                    .font(.title2).labelStyle(.iconOnly).foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+            }
+        Spacer(minLength: 12)
+        MysteryDoor(room: true, revealed: true, category: plan.destination.category)
+            .frame(maxWidth: 228)
+            .background { DoorLight(phase: .opening) }
+            .frame(maxWidth: .infinity)
+        Text(plan.destination.name)
+            .font(.title2.bold()).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity).accessibilityAddTraits(.isHeader)
+        Spacer(minLength: 12)
+        Button("Complete adventure") { finishing = true }.buttonStyle(GoldButton())
+    }
+
+    @ViewBuilder private var details: some View {
+        HStack(spacing: 8) {
+            if plan.status == .confirmed {
+                Button("Close details", systemImage: "chevron.left") { showDetails = false }
+                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
+            }
+            Text(plan.status == .draft ? "Your plan" : "Your outing").font(.largeTitle.bold())
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            if plan.status != .draft {
+                Button("Share again", systemImage: "square.and.arrow.up") { shareAgain() }
+                    .labelStyle(.iconOnly).frame(width: 44, height: 44)
+            }
+            Button("Change plan", systemImage: "ellipsis.circle") { changes = true }
+                .labelStyle(.iconOnly).frame(width: 44, height: 44)
+        }.font(.title2).foregroundStyle(.white)
+            .confirmationDialog("Change plan", isPresented: $changes, titleVisibility: .visible) {
+                if let link = store.link, plan.status != .draft {
+                    Button("Copy invite link") {
+                        UIPasteboard.general.setItems(
+                            [["public.utf8-plain-text": link.absoluteString]],
+                            options: [.localOnly: true, .expirationDate: Date.now.addingTimeInterval(600)])
+                    }
+                }
+                Button("Reveal another destination") { store.search(reducedMotion: reduced) }
+                Button("Edit meeting time") { editTime() }
+                if plan.quest?.completed != true { Button("Edit quest") { store.questSheet = true } }
+                Button("Preferences") { store.preferences = true }
+                Button(plan.status == .draft ? "Discard draft" : "Cancel outing", role: .destructive) {
+                    cancelling = true
+                }
+            }
+        if plan.status == .confirmed {
+            Label("Confirmed", systemImage: "checkmark").foregroundStyle(Color.positive)
+            if let time = plan.meetingAt, time < .now { Text("Did this happen?") }
+        } else if plan.status == .proposed && !plan.replies.isEmpty {
+            Text("Proposed").foregroundStyle(Color.mist)
+        } else if plan.previousCount > 0 {
+            Text("Plan changed · Waiting for new replies")
+                .foregroundStyle(Color.mist)
+        }
+        if store.offline {
+            Button("Offline · Retry sync") { Task { await store.refresh() } }
+        }
+        HStack(alignment: .top, spacing: 16) {
+            CategoryBadge(category: plan.destination.category)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(plan.destination.category.title + (plan.version == 0 ? "" : " " + plan.destination.name)).font(
+                    .headline
+                ).foregroundStyle(.white)
+                if plan.status == .draft { Text(plan.destination.name) } else { Text(plan.timeLabel) }
+                if let size = plan.partyLabel { Text(size).foregroundStyle(Color.mist) }
+                Text(plan.destination.address)
+                Button {
+                    plan.destination.place.getDirections(by: store.journal.filters.transport)
+                } label: {
+                    HStack(spacing: 8) {
+                        Text("Directions"); Image(systemName: "arrow.up.right")
+                    }
+                }.foregroundStyle(Color.twist).frame(minHeight: 44)
+            }.font(.subheadline).foregroundStyle(Color.mist)
+        }
+        Divider()
+        if plan.status == .draft {
+            Button {
+                editTime()
+            } label: {
+                HStack {
+                    Label(plan.timeLabel, systemImage: "clock").foregroundStyle(.white)
+                    Spacer()
+                    Text(plan.meetingAt == nil ? "Set a time" : "Edit")
+                    Image(systemName: "chevron.right").foregroundStyle(Color.mist)
+                }.frame(minHeight: 44)
+            }
+            Divider()
+        } else {
+            attendance
+        }
+        if let quest = plan.quest {
+            Button {
+                store.questSheet = true
+            } label: {
+                if plan.status == .draft {
+                    PaperTag(text: quest.text, compact: true)
+                } else {
+                    HStack(spacing: 12) {
+                        Image(systemName: quest.completed ? "checkmark.circle" : "key.horizontal")
+                        Text(quest.text).lineLimit(2)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                    }.foregroundStyle(.white).frame(minHeight: 44)
+                }
+            }.multilineTextAlignment(.leading).disabled(quest.completed)
+            if plan.status == .draft && !quest.completed {
+                Button("Edit quest") { store.questSheet = true }.frame(minHeight: 44)
+            }
+        } else {
+            Button("Add a side quest", systemImage: "key.horizontal") { store.questSheet = true }.frame(
+                minHeight: 44)
+        }
+        Spacer(minLength: 8)
+        if store.saving { ProgressView().frame(maxWidth: .infinity) }
+        if plan.status == .draft {
+            Text(
+                InvitationService.local
+                    ? "Local test link · Only available on this Mac." : "Anyone with the link can view and respond."
+            )
+            .font(.footnote).foregroundStyle(Color.mist).frame(maxWidth: .infinity)
+            Button("Share plan") {
+                Task { await store.sharePlan() }
+            }.buttonStyle(GoldButton())
+        } else if plan.status == .confirmed {
+            Button("Complete adventure") { finishing = true }.buttonStyle(GoldButton())
+        } else {
+            Button("Confirm outing") { Task { await store.apply(.confirm) } }.buttonStyle(GoldButton())
         }
     }
 
