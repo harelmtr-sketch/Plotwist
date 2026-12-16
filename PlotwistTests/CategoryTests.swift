@@ -44,6 +44,7 @@ struct CategoryTests {
 }
 
 @MainActor @Test func marketAndMiniGolfRejectUnrelatedSearchResults() throws {
+    #expect(!Activity.Kind.bowling.accepts(name: "National Bowling Association", category: nil))
     #expect(Activity.Kind.market.accepts(name: "Union Square Greenmarket", category: .foodMarket))
     #expect(!Activity.Kind.market.accepts(name: "Market Crates", category: .restaurant))
     #expect(!Activity.Kind.market.accepts(name: "Gastro Market", category: .foodMarket))

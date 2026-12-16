@@ -7,12 +7,13 @@ protocol PlaceSearching {
 
 struct PlaceSearch: PlaceSearching {
     var kinds = Activity.wheel.map(\.id)
+    var excluded: Set<Activity.Kind> = []
 
     func search(around center: CLLocationCoordinate2D, radius: Double) async throws -> [[Place]] {
         let region = MKCoordinateRegion(center: center, latitudinalMeters: radius * 2, longitudinalMeters: radius * 2)
         let origin = CLLocation(latitude: center.latitude, longitude: center.longitude)
         return try await withThrowingTaskGroup(of: (Int, [Place]?).self) { group in
-            for (index, activity) in kinds.enumerated() {
+            for (index, activity) in kinds.enumerated() where !excluded.contains(activity) {
                 group.addTask {
                     let places = await search(activity: activity, region: region, origin: origin)
                     return (index, places)

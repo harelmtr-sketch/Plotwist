@@ -90,6 +90,8 @@ extension Activity.Kind {
         if let category, !search.categories.isEmpty, !search.categories.contains(category) { return false }
         let words = name.lowercased().split { !$0.isLetter }
         switch self {
+        case .bowling:
+            return !words.contains("association")
         case .miniGolf:
             if #available(iOS 18, *), category == .miniGolf { return true }
             return words.contains("golf") && (words.contains("mini") || words.contains("miniature"))

@@ -43,7 +43,15 @@ final class HostStore {
     private let defaults: UserDefaults
     private let key = InvitationService.local ? "local.journal.v1" : "journal.v1"
     private let service: any OutingService
-    private let places: any PlaceSearching
+    private let places: (any PlaceSearching)?
+    private var recentSearch: (key: SearchKey, time: Date, results: [[Place]])?
+
+    private struct SearchKey: Equatable {
+        let latitude: Double
+        let longitude: Double
+        let radius: Double
+        let excluded: Set<Activity.Kind>
+    }
     private var searchTask: Task<Void, Never>?
     private var generation = UUID()
     private var reading = false
@@ -69,7 +77,7 @@ final class HostStore {
 
     init(
         defaults: UserDefaults = .standard, service: any OutingService = InvitationService(),
-        places: any PlaceSearching = PlaceSearch(kinds: Activity.Kind.outings)
+        places: (any PlaceSearching)? = nil
     ) {
         self.defaults = defaults
         self.service = service
@@ -106,10 +114,8 @@ final class HostStore {
                     throw HostFailure.location
                 }
                 try Task.checkCancellation()
-                let results = try await places.search(around: point, radius: filters.radius)
+                let candidate = try await nextCandidate(around: point, filters: filters)
                 guard generation == requestID else { return }
-                let excluded = PlaceHistory(defaults: defaults).excludedIDs().union(journal.shown)
-                guard let candidate = filters.pick(results, excluding: excluded) else { throw HostFailure.exhausted }
                 journal.shown.insert(candidate.destination.place.id)
                 journal.candidate = candidate
                 if !reducedMotion {
@@ -126,6 +132,22 @@ final class HostStore {
                     ?? "Couldn’t find a place. Check your connection and retry."
             }
         }
+    }
+
+    private func nextCandidate(around point: CLLocationCoordinate2D, filters: Filters) async throws -> Candidate {
+        let key = SearchKey(latitude: point.latitude, longitude: point.longitude,
+                            radius: filters.radius, excluded: filters.excluded)
+        let excluded = PlaceHistory(defaults: defaults).excludedIDs().union(journal.shown)
+        if let recentSearch, recentSearch.key == key, Date.now.timeIntervalSince(recentSearch.time) < 60,
+           let next = filters.pick(recentSearch.results, excluding: excluded) {
+            return next
+        }
+        let provider = places ?? PlaceSearch(kinds: Activity.Kind.outings, excluded: filters.excluded)
+        let results = try await provider.search(around: point, radius: filters.radius)
+        try Task.checkCancellation()
+        guard let next = filters.pick(results, excluding: excluded) else { throw HostFailure.exhausted }
+        recentSearch = (key, .now, results)
+        return next
     }
 
     func dismissCandidate() {

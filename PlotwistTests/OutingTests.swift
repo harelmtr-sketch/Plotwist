@@ -189,3 +189,29 @@ extension OutingTests {
         #expect(restored.pick(options, excluding: [cafe.id])?.destination.category == .nature)
     }
 }
+
+@MainActor private final class CountingSearch: PlaceSearching {
+    var requests = 0
+    func search(around center: CLLocationCoordinate2D, radius: Double) async throws -> [[Place]] {
+        requests += 1
+        return [(1...4).map { Place(name: "Cafe \($0)", point: center, distance: Double($0)) }]
+    }
+}
+
+extension OutingTests {
+    @MainActor @Test func rerollReusesResultsAndChangingRadiusSearchesAgain() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let search = CountingSearch()
+        let store = HostStore(defaults: defaults, places: search)
+        store.journal.filters.area = Area(name: "Midtown", latitude: 40.75, longitude: -73.98)
+        for i in 1...3 {
+            if i == 3 { store.journal.filters.minutes = 60 }
+            store.search(reducedMotion: true)
+            while store.phase != .idle { await Task.yield() }
+            #expect(store.journal.shown.count == i)
+            #expect(search.requests == (i == 3 ? 2 : 1))
+        }
+    }
+}
