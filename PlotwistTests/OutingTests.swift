@@ -294,6 +294,13 @@ extension OutingTests {
         #expect(!store.journal.canDrawQuest)
     }
 
+    @Test func olderAssignmentsLoseThePrefixWithoutChangingStoredText() {
+        let original = "Last to arrive • Ask a regular what to order."
+        let quest = Quest(text: original)
+        #expect(quest.displayText == "Ask a regular what to order.")
+        #expect(quest.text == original)
+    }
+
     @MainActor @Test func eachCategoryHasShortDistinctDaresWithoutPlayerLabels() throws {
         for kind in Activity.Kind.outings {
             let deck = try #require(QuestDeck.themed[kind])

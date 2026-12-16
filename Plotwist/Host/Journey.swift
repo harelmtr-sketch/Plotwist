@@ -73,7 +73,7 @@ private struct Adventure: View {
             if let quest = plan.quest {
                 Label(quest.completed ? "Quest completed" : "Quest unfinished", systemImage: "key.fill")
                     .foregroundStyle(Color.twist)
-                Text(quest.text)
+                Text(quest.displayText)
             }
             if let error = store.error { Text(error) }
             Spacer()

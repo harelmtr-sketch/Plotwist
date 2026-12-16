@@ -25,6 +25,12 @@ struct Quest: Codable, Identifiable, Equatable {
     var id = UUID()
     let text: String
     var completed = false
+
+    // The server requires the original challenge text when saving an existing quest.
+    var displayText: String {
+        guard let separator = text.range(of: " • ") else { return text }
+        return String(text[separator.upperBound...])
+    }
 }
 
 struct Souvenir: Codable, Identifiable {

@@ -34,7 +34,7 @@ struct PlanView: View {
                 Text("Did you go?").font(.title.bold())
                 Text(plan.destination.name + " · " + plan.timeLabel).foregroundStyle(Color.mist)
                 if let quest = plan.quest, !quest.completed {
-                    Text(quest.text)
+                    Text(quest.displayText)
                     Picker("Quest", selection: $questDone) {
                         Text("Completed").tag(true)
                         Text("Not completed").tag(false)
@@ -165,7 +165,7 @@ struct PlanView: View {
         }
         if let quest = plan.quest {
             Button { store.tab = .quests } label: {
-                Label(quest.text, systemImage: quest.completed ? "checkmark.circle" : "key.horizontal")
+                Label(quest.displayText, systemImage: quest.completed ? "checkmark.circle" : "key.horizontal")
                     .multilineTextAlignment(.leading).frame(minHeight: 44)
             }
         }

@@ -48,7 +48,7 @@ struct QuestView: View {
                             Button("Abandon quest", role: .destructive) { Task { await store.setQuest(nil) } }
                         }
                     Spacer()
-                    ShareLink(item: quest.text).labelStyle(.iconOnly)
+                    ShareLink(item: quest.displayText).labelStyle(.iconOnly)
                 }.frame(minHeight: 44)
                 Button("Complete quest") {
                     var done = quest
@@ -80,7 +80,7 @@ struct QuestView: View {
                     defer { pulling = false }
                     if !reduced { try? await Task.sleep(for: .milliseconds(400)) }
                     guard store.journal.plan?.id == plan.id, store.journal.canDrawQuest else { return }
-                    let seen = Set(store.journal.keys.prefix(5).map(\.quest.text))
+                    let seen = Set(store.journal.keys.prefix(5).map(\.quest.displayText))
                     let text = QuestDeck.draw(for: plan.destination.category, avoiding: seen)
                     await store.setQuest(Quest(text: text))
                 }
@@ -107,7 +107,7 @@ struct QuestView: View {
                 Spacer()
                 if quest.completed { Label("Completed", systemImage: "checkmark").font(.caption) }
             }
-            Text(quest.text).font(.title3.weight(.semibold))
+            Text(quest.displayText).font(.title3.weight(.semibold))
             if let venue { Text(venue).font(.subheadline) }
             if let date { Text(date, style: .date).font(.caption) }
         }
