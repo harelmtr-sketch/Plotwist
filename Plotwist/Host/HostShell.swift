@@ -7,7 +7,9 @@ struct HostShell: View {
     var body: some View {
         navigation
             .background(Color.canvas.ignoresSafeArea())
-            .overlay(alignment: .bottom) { CandidatePresentation() }
+            .overlayPreferenceValue(DoorBounds.self) { door in
+                CandidatePresentation(door: door)
+            }
             .sheet(isPresented: $store.preferences) { FilterSheet(filters: store.journal.filters) }
             .sheet(isPresented: $store.sharing) {
                 if let url = store.link { SharePanel(url: url) }

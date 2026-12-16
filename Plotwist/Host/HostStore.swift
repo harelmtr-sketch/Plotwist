@@ -39,6 +39,11 @@ struct Journal: Codable {
 
 @MainActor @Observable
 final class HostStore {
+    enum RevealTiming {
+        static let pull = 0.38
+        static let hold = 0.75
+    }
+
     enum Phase { case idle, finding, opening, pullingCard }
     enum Tab: String, CaseIterable { case history = "History", reveal = "Reveal", quests = "Quests" }
 
@@ -121,11 +126,9 @@ final class HostStore {
                 journal.candidate = candidate
                 if !reducedMotion {
                     phase = .opening
-                    // Start pulling while the leaf is moving. Leave the card at rest
-                    // briefly before the sheet takes over.
                     try await Task.sleep(for: .milliseconds(180))
                     phase = .pullingCard
-                    try await Task.sleep(for: .milliseconds(660))
+                    try await Task.sleep(for: .seconds(RevealTiming.pull + RevealTiming.hold))
                 }
             } catch {
                 guard generation == requestID else { return }

@@ -193,16 +193,7 @@ private struct DoorScene: View {
             }
             .animation(reduced ? nil : .easeOut(duration: 0.3), value: sway)
             .onChange(of: sway) { _, on in if on { since = .now } }
-            .overlay {
-                if store.phase == .pullingCard, let candidate = store.journal.candidate {
-                    RevealCard(kind: candidate.destination.category, width: width)
-                        .transition(reduced ? .opacity : .asymmetric(
-                            insertion: .scale(scale: 0.86).combined(with: .offset(y: 14)).combined(with: .opacity),
-                            removal: .opacity))
-                }
-            }
-            .animation(reduced ? .linear(duration: 0.12) : .spring(duration: 0.38, bounce: 0),
-                       value: store.phase == .pullingCard)
+            .anchorPreference(key: DoorBounds.self, value: .bounds) { $0 }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel("Open mystery door")
@@ -211,20 +202,10 @@ private struct DoorScene: View {
     }
 }
 
-private struct RevealCard: View {
-    let kind: Activity.Kind
-    let width: CGFloat
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: width * 0.07, style: .continuous)
-        CategoryGlyph(kind: kind)
-            .padding(width * 0.07)
-            .frame(width: width * 0.84, height: width * 0.96)
-            .background(Color.canvas, in: shape)
-            .overlay { shape.strokeBorder(Color.twist.opacity(0.26), lineWidth: 1) }
-            .compositingGroup()
-            .shadow(color: .black.opacity(0.65), radius: 14, y: 14)
-            .offset(y: width * 0.32)
+struct DoorBounds: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
     }
 }
 
