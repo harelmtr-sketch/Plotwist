@@ -40,7 +40,10 @@ struct PlaceSearch: PlaceSearching {
         }
         do {
             let response = try await MKLocalSearch(request: request).start()
-            return response.mapItems.compactMap { Place(item: $0, origin: origin) }
+            return response.mapItems.compactMap { item in
+                guard activity.id.accepts(name: item.name ?? "", category: item.pointOfInterestCategory) else { return nil }
+                return Place(item: item, origin: origin)
+            }
         } catch MKError.placemarkNotFound {
             return []
         } catch {

@@ -26,6 +26,8 @@ struct Place: Identifiable {
         return "\(name.lowercased())|\(lat)|\(lon)"
     }
 
+    var address: String { item.placemark.title ?? item.placemark.locality ?? name }
+    var timeZone: TimeZone? { item.timeZone ?? item.placemark.timeZone }
     var coordinate: CLLocationCoordinate2D { item.placemark.coordinate }
 
     private static func key(_ name: String, _ point: CLLocationCoordinate2D) -> String {

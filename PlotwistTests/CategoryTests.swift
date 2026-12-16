@@ -1,0 +1,24 @@
+import MapKit
+import Testing
+@testable import Plotwist
+
+struct CategoryTests {
+    @Test func civicSpacesAreNotNature() {
+        #expect(!Activity.Kind.nature.accepts(name: "Herald Square", category: .park))
+        #expect(!Activity.Kind.nature.accepts(name: "Verizon Plaza", category: .park))
+        #expect(Activity.Kind.nature.accepts(name: "Madison Square Park", category: .park))
+        #expect(!Activity.Kind.nature.accepts(name: "Park Café", category: .cafe))
+    }
+
+    @Test func poolRequiresEvidenceOfBilliards() {
+        #expect(Activity.Kind.pool.accepts(name: "Space Billiard", category: nil))
+        #expect(Activity.Kind.pool.accepts(name: "Snooker NYC", category: .nightlife))
+        #expect(!Activity.Kind.pool.accepts(name: "Swimming Pool", category: nil))
+        #expect(!Activity.Kind.pool.accepts(name: "Amateur Pool League", category: nil))
+    }
+
+    @MainActor @Test func tokyoWardsShareCityButNotOtherMunicipalities() {
+        #expect(CityResolver.city(locality: "Shibuya-ku", region: "Tokyo", code: "JP").locality == "Tokyo")
+        #expect(CityResolver.city(locality: "Hachioji", region: "Tokyo", code: "JP").locality == "Hachioji")
+    }
+}

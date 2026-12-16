@@ -61,3 +61,24 @@ struct Activity: Identifiable {
         Activity(id: .arcade, name: "Arcade", emoji: "🎮", color: 0xD5E5AE, sampleDestination: "Pixel Pier Arcade")
     ]
 }
+
+extension Activity.Kind {
+    func accepts(name: String, category: MKPointOfInterestCategory?) -> Bool {
+        if let category, !search.categories.isEmpty, !search.categories.contains(category) { return false }
+        let words = name.lowercased().split { !$0.isLetter }
+        switch self {
+        case .nature:
+            // Providers also classify paved civic spaces as parks.
+            return category != nil && !["square", "plaza", "piazza", "playground"].contains(words.last ?? "")
+                && !words.suffix(2).elementsEqual(["dog", "run"])
+        case .pool:
+            return !words.contains("league") && (words.contains(where: { $0.hasPrefix("billiard") })
+                || !Set(words).isDisjoint(with: ["snooker", "cue", "ביליארד", "סנוקר"])
+                || (words.contains("pool") && !Set(words).isDisjoint(with: ["hall", "club", "bar"])))
+        case .arcade:
+            return category != .movieTheater
+        default:
+            return true
+        }
+    }
+}
