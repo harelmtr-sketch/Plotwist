@@ -22,3 +22,10 @@ struct CategoryTests {
         #expect(CityResolver.city(locality: "Hachioji", region: "Tokyo", code: "JP").locality == "Hachioji")
     }
 }
+
+@MainActor @Test func allDoorIllustrationsLoadAtTheSharedArtboardSize() throws {
+    for activity in Activity.wheel {
+        let image = try #require(activity.id.illustration)
+        #expect(image.size == CGSize(width: 240, height: 372))
+    }
+}
