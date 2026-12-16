@@ -6,18 +6,20 @@ protocol PlaceSearching {
 }
 
 struct PlaceSearch: PlaceSearching {
+    var kinds = Activity.wheel.map(\.id)
+
     func search(around center: CLLocationCoordinate2D, radius: Double) async throws -> [[Place]] {
         let region = MKCoordinateRegion(center: center, latitudinalMeters: radius * 2, longitudinalMeters: radius * 2)
         let origin = CLLocation(latitude: center.latitude, longitude: center.longitude)
         return try await withThrowingTaskGroup(of: (Int, [Place]?).self) { group in
-            for (index, activity) in Activity.wheel.enumerated() {
+            for (index, activity) in kinds.enumerated() {
                 group.addTask {
                     let places = await search(activity: activity, region: region, origin: origin)
                     return (index, places)
                 }
             }
 
-            var results = Array(repeating: [Place](), count: Activity.wheel.count)
+            var results = Array(repeating: [Place](), count: kinds.count)
             var failed = false
             for try await (index, places) in group {
                 if let places { results[index] = places }
@@ -28,8 +30,8 @@ struct PlaceSearch: PlaceSearching {
         }
     }
 
-    private func search(activity: Activity, region: MKCoordinateRegion, origin: CLLocation) async -> [Place]? {
-        let spec = activity.id.search
+    private func search(activity: Activity.Kind, region: MKCoordinateRegion, origin: CLLocation) async -> [Place]? {
+        let spec = activity.search
         let request = MKLocalSearch.Request()
         request.naturalLanguageQuery = spec.query
         request.resultTypes = .pointOfInterest
@@ -41,7 +43,7 @@ struct PlaceSearch: PlaceSearching {
         do {
             let response = try await MKLocalSearch(request: request).start()
             return response.mapItems.compactMap { item in
-                guard activity.id.accepts(name: item.name ?? "", category: item.pointOfInterestCategory) else { return nil }
+                guard activity.accepts(name: item.name ?? "", category: item.pointOfInterestCategory) else { return nil }
                 return Place(item: item, origin: origin)
             }
         } catch MKError.placemarkNotFound {

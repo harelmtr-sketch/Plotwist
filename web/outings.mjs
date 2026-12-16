@@ -12,7 +12,8 @@ function label(value, length) {
 }
 function snapshot(body) {
   const { destination: d, meetingAt, timeZone, quest } = body
-  check(d && ['coffee','bowling','nature','food','cinema','pool','beach','arcade'].includes(d.category))
+  check(d && ['coffee','bowling','nature','food','cinema','pool','beach','arcade','museum','theater','library'].includes(d.category))
+  if (body.partySize !== undefined) check(Number.isSafeInteger(body.partySize) && body.partySize > 0)
   check(Number.isFinite(d.latitude) && Math.abs(d.latitude) <= 90)
   check(Number.isFinite(d.longitude) && Math.abs(d.longitude) <= 180)
   check(typeof timeZone === 'string')
@@ -25,6 +26,7 @@ function snapshot(body) {
   return {
     destination: { name: label(d.name, 256), category: d.category, address: label(d.address, 512),
       latitude: d.latitude, longitude: d.longitude },
+    ...(body.partySize !== undefined && {partySize:body.partySize}),
     meetingAt: meetingAt ?? null, timeZone,
     quest: quest ? { id: quest.id, text: label(quest.text, 512), completed: quest.completed } : null
   }

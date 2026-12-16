@@ -53,6 +53,7 @@ struct PlanView: View {
                         .headline
                     ).foregroundStyle(.white)
                     if plan.status == .draft { Text(plan.destination.name) } else { Text(plan.timeLabel) }
+                    if let size = plan.partyLabel { Text(size).foregroundStyle(Color.mist) }
                     Text(plan.destination.address)
                     Button {
                         plan.destination.place.getDirections(by: store.journal.filters.transport)

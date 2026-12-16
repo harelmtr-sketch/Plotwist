@@ -115,6 +115,9 @@ extension Activity.Kind {
         case .pool: "Play pool."
         case .beach: "Head to the beach."
         case .arcade: "Hit the arcade."
+        case .museum: "Visit a museum."
+        case .theater: "See a show."
+        case .library: "Browse a library."
         }
     }
 
@@ -128,6 +131,9 @@ extension Activity.Kind {
         case .pool: "circle.grid.3x3.fill"
         case .beach: "beach.umbrella.fill"
         case .arcade: "gamecontroller.fill"
+        case .museum: "building.columns.fill"
+        case .theater: "theatermasks.fill"
+        case .library: "books.vertical.fill"
         }
     }
 }

@@ -77,3 +77,22 @@ test('public origins require an HTTPS domain with no credentials, path or loopba
     'https://127.0.0.1', 'https://[::1]', 'https://user@example.com', 'https://example.com/',
     'https://example.com?redirect', 'https://example.com#test']) assert.equal(publicOrigin(bad), false)
 })
+
+test('party size is independent of invites, revision and confirmation', async t => {
+  const db = await database(true)
+  t.after(() => db.close())
+  for (const category of ['museum','library','theater']) {
+    const id = randomUUID()
+    const host = data => db.transaction(tx => outing(tx,localHost,id,'test',data))
+    const plan = await host({version:0,status:'proposed',partySize:6,timeZone:'UTC',
+      destination:{category,name:'Venue',address:'Address',latitude:40,longitude:-73}})
+    assert.equal((await host()).partySize,6)
+    for (const partySize of [0,-1,1.5,'3']) await assert.rejects(host({...plan,partySize}),{status:400})
+    const confirmed = await host({...plan,status:'confirmed',partySize:4})
+    assert.equal(confirmed.replies.length,0)
+    assert.equal(confirmed.revision,plan.revision)
+    assert.equal(confirmed.partySize,4)
+    assert.equal(confirmed.path,plan.path)
+    assert.equal((await host({...confirmed,status:"completed"})).partySize,4)
+  }
+})

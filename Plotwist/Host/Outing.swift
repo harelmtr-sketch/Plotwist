@@ -57,6 +57,7 @@ struct Outing: Codable, Identifiable {
         var terminal: Bool { self == .completed || self == .cancelled }
     }
     enum Action {
+        case resize(Int)
         case publish, confirm, complete(questDone: Bool), cancel
         case reschedule(Date?), replace(Candidate), quest(Quest?)
     }
@@ -71,6 +72,11 @@ struct Outing: Codable, Identifiable {
     var quest: Quest?
     var replies: [Reply] = []
     var previousCount = 0
+    var partySize: Int?
+
+    var partyLabel: String? {
+        partySize.map { $0 == 1 ? "1 person" : "\($0) people" }
+    }
 
     var zone: TimeZone { TimeZone(identifier: timeZone) ?? .current }
 
@@ -78,6 +84,9 @@ struct Outing: Codable, Identifiable {
         guard !status.terminal else { return nil }
         var next = self
         switch action {
+        case .resize(let size):
+            guard size > 0 else { return nil }
+            next.partySize = size
         case .publish:
             guard status == .draft else { return nil }
             next.status = .proposed
@@ -125,21 +134,23 @@ struct Filters: Codable {
     var excluded: Set<Activity.Kind> = []
     var preferFree = false
     var haptics = true
+    var partySize: Int?
+    var headcount: Int { partySize ?? 2 }
     var radius: Double { PlacePicker.radius(minutes: minutes, transportation: transport) }
 
     @MainActor func pick(_ results: [[Place]], excluding ids: Set<String>) -> Candidate? {
         let eligible = results.enumerated().map { index, places -> [Place] in
-            let kind = Activity.wheel[index].id
+            let kind = Activity.Kind.outings[index]
             guard !excluded.contains(kind) else { return [] }
             return PlacePicker.eligible(places, radius: radius, excluding: ids)
         }
         var rng = SystemRandomNumberGenerator()
-        let free = eligible.indices.filter { !eligible[$0].isEmpty && Activity.wheel[$0].id.budgetHint == .free }
+        let free = eligible.indices.filter { !eligible[$0].isEmpty && Activity.Kind.outings[$0].budgetHint == .free }
         guard let index = (preferFree ? free.randomElement() : nil) ?? PlacePicker.category(in: eligible, using: &rng),
             let place = PlacePicker.candidate(from: eligible[index], using: &rng)
         else { return nil }
         let destination = Destination(
-            category: Activity.wheel[index].id, name: place.name, address: place.address,
+            category: Activity.Kind.outings[index], name: place.name, address: place.address,
             latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)
         return Candidate(
             destination: destination, distance: place.distance, timeZone: (place.timeZone ?? .current).identifier)

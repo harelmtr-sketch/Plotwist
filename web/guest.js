@@ -1,7 +1,7 @@
 const el = selector => document.querySelector(selector)
 const buttons = document.querySelectorAll('form button[value]')
 const url = location.pathname.replace('/p/', '/api/guest/')
-const activities = {coffee:'Get coffee',bowling:'Go bowling',food:'Grab a bite',nature:'Explore a park',arcade:'Hit the arcade',beach:'Head to the beach',pool:'Play pool',cinema:'Catch a movie'}
+const activities = {coffee:'Get coffee',bowling:'Go bowling',food:'Grab a bite',nature:'Explore a park',arcade:'Hit the arcade',museum:'Visit a museum',theater:'See a show',library:'Browse a library',beach:'Head to the beach',pool:'Play pool',cinema:'Catch a movie'}
 let coolingDown = false
 let current, selection, pending = false, editing = false
 function select(value) {

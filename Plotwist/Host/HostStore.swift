@@ -68,7 +68,7 @@ final class HostStore {
 
     init(
         defaults: UserDefaults = .standard, service: any OutingService = InvitationService(),
-        places: any PlaceSearching = PlaceSearch()
+        places: any PlaceSearching = PlaceSearch(kinds: Activity.Kind.outings)
     ) {
         self.defaults = defaults
         self.service = service
@@ -123,12 +123,30 @@ final class HostStore {
         }
     }
 
+    func dismissCandidate() {
+        guard !saving, phase == .idle else { return }
+        journal.candidate = nil
+        error = nil
+        needsLocation = false
+    }
+
+    func savePreferences(_ filters: Filters) async -> Bool {
+        if let plan = journal.plan, plan.partySize != filters.headcount {
+            guard await apply(.resize(filters.headcount)) else { return false }
+        }
+        journal.filters = filters
+        error = nil
+        needsLocation = false
+        return true
+    }
+
     func accept() async {
         guard let candidate = journal.candidate, !saving else { return }
         if journal.plan != nil {
             guard await apply(.replace(candidate)) else { return }
         } else {
-            journal.plan = Outing(destination: candidate.destination, timeZone: candidate.timeZone)
+            journal.plan = Outing(
+                destination: candidate.destination, timeZone: candidate.timeZone, partySize: journal.filters.headcount)
             questSheet = true
         }
         journal.candidate = nil

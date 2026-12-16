@@ -29,3 +29,16 @@ struct CategoryTests {
         #expect(image.size == CGSize(width: 240, height: 372))
     }
 }
+
+@MainActor @Test func extraOutingsRequireMatchingPOIAndHaveFallbackArt() {
+    let categories: [Activity.Kind: MKPointOfInterestCategory] = [
+        .museum: .museum, .library: .library, .theater: .theater
+    ]
+    for (kind, category) in categories {
+        #expect(Activity.Kind.outings.contains(kind))
+        #expect(kind.accepts(name: "Venue", category: category))
+        #expect(!kind.accepts(name: "Venue", category: .movieTheater))
+        #expect(!kind.accepts(name: "Venue", category: nil))
+        #expect(UIImage(systemName: kind.art) != nil)
+    }
+}

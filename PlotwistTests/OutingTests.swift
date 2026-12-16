@@ -147,3 +147,30 @@ extension OutingTests {
         #expect(BuildSettings.publicOrigin(bad) == nil)
     }
 }
+
+extension OutingTests {
+    @MainActor @Test func dismissalKeepsExclusionsAndPartySurvivesRestart() async throws {
+        let suite = UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = HostStore(defaults: defaults)
+        let candidate = Candidate(destination: park, distance: 10, timeZone: "UTC")
+        store.journal.candidate = candidate
+        store.journal.shown.insert(park.place.id)
+        store.dismissCandidate()
+        let restored = HostStore(defaults: defaults)
+        #expect(restored.journal.candidate == nil)
+        #expect(restored.journal.shown.contains(park.place.id))
+        #expect(restored.journal.filters.headcount == 2)
+        restored.journal.filters.partySize = 5
+        restored.journal.candidate = candidate
+        await restored.accept()
+        let plan = try #require(HostStore(defaults: defaults).journal.plan)
+        #expect(plan.partySize == 5)
+        #expect(plan.applying(.resize(0)) == nil)
+        let confirmed = try #require(plan.applying(.publish)?.applying(.confirm))
+        let edited = try #require(confirmed.applying(.resize(1)))
+        #expect(edited.status == .confirmed && edited.revision == confirmed.revision)
+        #expect(edited.applying(.complete(questDone: false))?.partySize == 1)
+    }
+}

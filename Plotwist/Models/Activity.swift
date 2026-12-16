@@ -16,6 +16,9 @@ enum Budget: String, CaseIterable {
 struct Activity: Identifiable {
     enum Kind: String {
         case coffee, bowling, nature, food, cinema, pool, beach, arcade
+        case museum, theater, library
+
+        static let outings = Activity.wheel.map(\.id) + [Self.museum, .theater, .library]
 
         var search: (query: String, categories: [MKPointOfInterestCategory]) {
             return switch self {
@@ -27,6 +30,9 @@ struct Activity: Identifiable {
             case .pool: ("Billiards pool hall", [])
             case .beach: ("Beach", [.beach])
             case .arcade: ("Video arcade", [])
+            case .museum: ("Museum", [.museum])
+            case .theater: ("Performing arts theater", [.theater])
+            case .library: ("Public library", [.library])
             }
         }
 
@@ -37,9 +43,9 @@ struct Activity: Identifiable {
 
         var budgetHint: Budget {
             switch self {
-            case .nature, .beach: .free
+            case .nature, .beach, .library: .free
             case .coffee, .food, .pool: .low
-            case .bowling, .cinema, .arcade: .flexible
+            case .bowling, .cinema, .arcade, .theater, .museum: .flexible
             }
         }
     }
@@ -67,6 +73,8 @@ extension Activity.Kind {
         if let category, !search.categories.isEmpty, !search.categories.contains(category) { return false }
         let words = name.lowercased().split { !$0.isLetter }
         switch self {
+        case .museum, .theater, .library:
+            return category != nil
         case .nature:
             // Providers also classify paved civic spaces as parks.
             return category != nil && !["square", "plaza", "piazza", "playground"].contains(words.last ?? "")

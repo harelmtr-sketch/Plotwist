@@ -67,6 +67,7 @@ private struct Adventure: View {
             Text(plan.destination.category.title).font(.largeTitle.bold())
             CategoryArt(kind: plan.destination.category, width: 150)
             Venue(destination: plan.destination)
+            if let size = plan.partyLabel { Text(size) }
             if let date = plan.completedAt { Text("Completed \(date.formatted())") }
             if plan.meetingAt != nil { Text(plan.timeLabel) }
             if let quest = plan.quest {
