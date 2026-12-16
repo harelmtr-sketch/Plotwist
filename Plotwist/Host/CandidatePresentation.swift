@@ -85,7 +85,7 @@ struct CandidatePresentation: View {
                 .frame(height: 168).clipShape(.rect(cornerRadius: 16))
                 .overlay(alignment: .topTrailing) {
                     Button { store.dismissCandidate() } label: {
-                        Image(systemName: "xmark").font(.subheadline.bold()).foregroundStyle(.white)
+                        Image(systemName: "xmark").font(.subheadline.bold()).foregroundStyle(Color.twist)
                             .frame(width: 30, height: 30).background(Color.canvas.opacity(0.78), in: Circle())
                             .frame(width: 44, height: 44).contentShape(Rectangle())
                     }.accessibilityLabel("Close").padding(3)
@@ -110,7 +110,7 @@ struct CandidatePresentation: View {
                 Button { invite = true } label: {
                     Image(systemName: "square.and.arrow.up").font(.title2)
                         .frame(width: 54, height: 54).background(Color.raised, in: Circle())
-                }.foregroundStyle(.white).accessibilityLabel("Share plan")
+                }.foregroundStyle(Color.twist).accessibilityLabel("Share plan")
                     .confirmationDialog(
                         store.journal.plan == nil ? "Accept this place and create an invite link?"
                             : "Change destination and share? This removes the quest and asks guests to reply again.",

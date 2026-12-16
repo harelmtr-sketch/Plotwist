@@ -84,7 +84,7 @@ struct PlanView: View {
             }.frame(maxWidth: .infinity)
             Button { showDetails = true } label: {
                 Image(systemName: "ellipsis.circle").font(.title2)
-                    .foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle())
+                    .foregroundStyle(Color.twist).frame(width: 44, height: 44).contentShape(Rectangle())
             }.accessibilityLabel("Outing details")
         }
         Spacer(minLength: 4)
@@ -154,7 +154,7 @@ struct PlanView: View {
             }
             Button("Change plan", systemImage: "ellipsis.circle") { changes = true }
                 .labelStyle(.iconOnly).frame(width: 44, height: 44)
-        }.font(.title2).foregroundStyle(.white)
+        }.font(.title2).foregroundStyle(Color.twist)
             .confirmationDialog("Change plan", isPresented: $changes, titleVisibility: .visible) {
                 if let link = store.link, plan.status != .draft {
                     Button("Copy invite link") {
@@ -187,7 +187,7 @@ struct PlanView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(plan.destination.category.title + (plan.version == 0 ? "" : " " + plan.destination.name)).font(
                     .headline
-                ).foregroundStyle(.white)
+                ).foregroundStyle(Color.twist)
                 if plan.status == .draft { Text(plan.destination.name) } else { Text(plan.timeLabel) }
                 if let size = plan.partyLabel { Text(size).foregroundStyle(Color.mist) }
                 Text(plan.destination.address)
@@ -206,7 +206,7 @@ struct PlanView: View {
                 editTime()
             } label: {
                 HStack {
-                    Label(plan.timeLabel, systemImage: "clock").foregroundStyle(.white)
+                    Label(plan.timeLabel, systemImage: "clock").foregroundStyle(Color.twist)
                     Spacer()
                     Text(plan.meetingAt == nil ? "Set a time" : "Edit")
                     Image(systemName: "chevron.right").foregroundStyle(Color.mist)

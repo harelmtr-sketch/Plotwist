@@ -4,7 +4,7 @@ extension Color {
     static let canvas = Color(white: 16 / 255)
     static let raised = Color(red: 42 / 255, green: 42 / 255, blue: 45 / 255)
     static let panel = Color(red: 29 / 255, green: 29 / 255, blue: 31 / 255)
-    static let twist = Color(red: 1, green: 211 / 255, blue: 61 / 255)
+    static let twist = Color(white: 245 / 255)
     static let mist = Color(white: 161 / 255)
     static let edge = Color(white: 49 / 255)
     static let paper = Color(red: 244 / 255, green: 244 / 255, blue: 242 / 255)
@@ -31,7 +31,7 @@ struct GoldButton: ButtonStyle {
         let pressed = configuration.isPressed
         let motion: Animation = pressed ? .easeOut(duration: 0.14) : .spring(duration: 0.26, bounce: 0.18)
         return configuration.label
-            .font(.headline.weight(.semibold))
+            .font(.headline.weight(.bold))
             .foregroundStyle(Color.canvas)
             .frame(maxWidth: .infinity).padding(.vertical, compact ? 13 : 16).frame(minHeight: compact ? 48 : 54)
             .background(Color.twist, in: Capsule())
@@ -60,9 +60,8 @@ struct Page<Content: View>: View {
 }
 
 struct NeutralButton: ButtonStyle {
-    var font: Font = .headline
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(font).foregroundStyle(.white)
+        configuration.label.font(.headline.weight(.bold)).foregroundStyle(Color.twist)
             .frame(maxWidth: .infinity).padding(.vertical, 16).frame(minHeight: 54)
             .background(Color.raised, in: Capsule())
             .contentShape(Capsule())
@@ -156,7 +155,7 @@ struct MysteryDoor: View {
                 ZStack {
                     Image("door-leaf").resizable()
                     Image("door-hinge").resizable()
-                    Image("door-emblem").resizable()
+                    Image("door-emblem").renderingMode(.template).resizable().foregroundStyle(Color.twist)
                     Image("door-handle").resizable()
                         .rotationEffect(
                             .degrees(turning && !reduced ? -14 : 0),

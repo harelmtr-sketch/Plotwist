@@ -30,7 +30,7 @@ struct Journey: View {
                                 Spacer()
                                 Image(systemName: "chevron.right").foregroundStyle(Color.mist)
                             }
-                            .foregroundStyle(.white).multilineTextAlignment(.leading).padding(.vertical, 8)
+                            .foregroundStyle(Color.twist).multilineTextAlignment(.leading).padding(.vertical, 8)
                         }
                         if plan.id != store.journal.history.last?.id {
                             Rectangle().fill(Color.edge).frame(width: 2, height: 36)

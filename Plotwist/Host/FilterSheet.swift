@@ -30,7 +30,7 @@ struct QuickPanel: View {
                 Spacer()
                 Picker("Budget", selection: $filters.budget) {
                     ForEach(Budget.allCases, id: \.self) { Text($0.rawValue) }
-                }.labelsHidden().tint(.white)
+                }.labelsHidden().tint(.twist)
             }.frame(minHeight: 56)
             Divider()
             HStack(spacing: 10) {
@@ -41,7 +41,7 @@ struct QuickPanel: View {
                 adjust("plus", by: 1)
             }.frame(minHeight: 56)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.twist)
         .padding(.horizontal, 16)
         .background(Color.panel, in: .rect(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.18), lineWidth: 0.5))

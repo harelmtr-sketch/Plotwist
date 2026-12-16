@@ -92,7 +92,7 @@ struct Reveal: View {
                 }.frame(minHeight: 44).contentShape(Rectangle())
             }
         }
-        .foregroundStyle(store.quickPanel ? Color.twist : .white)
+        .foregroundStyle(Color.twist)
         .buttonStyle(LocationButton())
         .allowsHitTesting(store.phase == .idle && store.journal.candidate == nil)
         .accessibilityHidden(store.phase != .idle || store.journal.candidate != nil)

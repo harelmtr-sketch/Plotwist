@@ -26,6 +26,7 @@ struct HostShell: View {
                 store.quickPanel = false; store.stopSearch(); store.error = nil; store.needsLocation = false
             }
             .environment(store)
+            .foregroundStyle(Color.twist)
             .tint(.twist)
             .preferredColorScheme(.dark)
     }
@@ -149,7 +150,7 @@ private struct HostTabs: View {
                         Text(tab.rawValue).font(.caption.weight(.semibold))
                     }
                     .frame(maxWidth: .infinity, minHeight: 54)
-                    .foregroundStyle(selection == tab ? Color.twist : .white)
+                    .foregroundStyle(selection == tab ? Color.twist : .mist)
                     .background {
                         if glass && selection == tab {
                             Capsule().fill(.linearGradient(colors: [.white.opacity(0.19), .white.opacity(0.08)], startPoint: .top, endPoint: .bottom))
