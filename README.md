@@ -10,13 +10,13 @@ For sharing, follow the [local invitation instructions](web/README.md) and add t
 
 ## Configuration
 
-Supply these as app Info.plist entries through the build configuration, or as Xcode scheme environment variables for development. Leave missing integrations unset.
+The app target expands these build settings through Config/Pilot.plist in Debug and Release. For development, an empty setting falls back to the corresponding scheme environment variable. Omit unavailable values. See [staging requirements](web/README.md) for the matching service configuration.
 
 | Name | Value |
 | --- | --- |
-| PLOTWIST_ORIGIN | HTTPS invitation service origin |
+| PLOTWIST_ORIGIN | Bare lowercase HTTPS invitation domain, no trailing slash or port |
 | PLOTWIST_SUPABASE_URL | Matching Supabase HTTPS project URL |
-| PLOTWIST_SUPABASE_KEY | Project publishable key for anonymous sign-in |
+| PLOTWIST_SUPABASE_KEY | Project publishable key beginning with sb_publishable_ for anonymous sign-in |
 | SENTRY_DSN | iOS project DSN for crash reports and sanitized sync errors |
 | REVENUECAT_IOS_API_KEY | Public Apple SDK key beginning with appl_ |
 
@@ -25,7 +25,7 @@ No paywall, products or entitlements are required. Keep server credentials out o
 ## Pilot decisions
 
 - The dark-only shell uses plain tabs. Set glass in HostTabs to true to try the translucent capsule. A future iOS 26 branch can use native glass effects for adaptive highlights, refraction and touch response. The minimum deployment target stays at 17.
-- Replace the transparent 3× layers in Plotwist/HostArt.xcassets without changing their artboards. MysteryDoor retains the frame and swings the leaf around x=16. KeyHat positions each key separately. CategoryArt uses the supplied bowling image and system symbols for other activities. The door opens for 0.72 seconds after a result arrives. Reduce Motion cuts directly to the result. Quest draws use a short key lift and tag transition.
+- Replace the transparent 3× layers in Plotwist/HostArt.xcassets without changing their artboards. MysteryDoor retains the frame and swings the leaf around x=16. KeyHat positions each key separately. The door and plan badge load the same eight category illustrations. Replace category-NAME.imageset/category-NAME@3x.png (720 × 1116). Bowling retains the name category-bowling-example. If a rendition is missing the corresponding system symbol appears. The door opens for 0.72 seconds after a result arrives. Reduce Motion cuts directly to the result. Quest draws use a short key lift and tag transition.
 - Travel time sets an approximate radius at 5, 15 or 30 km/h for walking, transit or driving. Any uses driving. Distance is straight-line. The picker draws an eligible category, then one of its nearest five matches. A free-activity preference prioritizes parks and beaches without claiming a venue price.
 - Venue names follow the provider. The meeting zone uses venue metadata when available and the device zone otherwise. Guests never receive the search origin. Host state and standalone keys are cached on-device. Active plans refresh every four seconds while foregrounded. There is no cross-device restoration or account recovery UI.
 

@@ -1,3 +1,4 @@
+import { publicOrigin } from './origin.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -68,4 +69,11 @@ test('cancel revokes writes, invalid and expired links disclose nothing', async 
   await assert.rejects(host({...cancelled,status:'confirmed'}),{status:409})
   await db.query("update outing_invites set expires_at=now()-interval '1 minute'")
   await assert.rejects(guest(token),{status:404})
+})
+
+test('public origins require an HTTPS domain with no credentials, path or loopback', () => {
+  assert.equal(publicOrigin('https://invite.example.com'), true)
+  for (const bad of [undefined, 'http://invite.example.com', 'https://localhost', 'https://api.localhost',
+    'https://127.0.0.1', 'https://[::1]', 'https://user@example.com', 'https://example.com/',
+    'https://example.com?redirect', 'https://example.com#test']) assert.equal(publicOrigin(bad), false)
 })

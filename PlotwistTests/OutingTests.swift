@@ -138,3 +138,12 @@ extension OutingTests {
         #expect(store.offline)
     }
 }
+
+@Test func sharingRequiresAnHTTPSDomainWithoutCredentialsOrPath() {
+    #expect(BuildSettings.publicOrigin("https://invite.example.com")?.host == "invite.example.com")
+    for bad in ["http://invite.example.com", "https://localhost", "https://api.localhost",
+                "https://127.0.0.1", "https://[::1]", "https://user@example.com",
+                "https://example.com/", "https://example.com?redirect", "https://example.com#test"] {
+        #expect(BuildSettings.publicOrigin(bad) == nil)
+    }
+}

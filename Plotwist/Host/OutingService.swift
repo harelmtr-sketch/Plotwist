@@ -66,10 +66,9 @@ final class InvitationService: OutingService {
     }
 
     private func credentials() async throws -> (URL, String) {
-        guard let origin = BuildSettings.value("PLOTWIST_ORIGIN"), let base = URL(string: origin),
-            base.scheme == "https", base.host != nil,
-            let project = BuildSettings.value("PLOTWIST_SUPABASE_URL"), let url = URL(string: project),
-            url.scheme == "https", let key = BuildSettings.value("PLOTWIST_SUPABASE_KEY")
+        guard let origin = BuildSettings.value("PLOTWIST_ORIGIN"), let base = BuildSettings.publicOrigin(origin),
+            let project = BuildSettings.value("PLOTWIST_SUPABASE_URL"), let url = BuildSettings.publicOrigin(project),
+            let key = BuildSettings.value("PLOTWIST_SUPABASE_KEY"), key.hasPrefix("sb_publishable_")
         else { throw HostFailure.disabled }
         let client = authClient ?? SupabaseClient(supabaseURL: url, supabaseKey: key)
         authClient = client
@@ -100,8 +99,17 @@ final class InvitationService: OutingService {
 
 enum BuildSettings {
     static func value(_ key: String) -> String? {
-        let value = Bundle.main.object(forInfoDictionaryKey: key) as? String ?? ProcessInfo.processInfo.environment[key]
-        guard let value, !value.isEmpty, !value.hasPrefix("$(") else { return nil }
-        return value
+        let bundled = Bundle.main.object(forInfoDictionaryKey: key) as? String
+        return [bundled, ProcessInfo.processInfo.environment[key]].compactMap { $0 }
+            .first { !$0.isEmpty && !$0.hasPrefix("$(") }
+    }
+
+    static func publicOrigin(_ value: String) -> URL? {
+        guard let url = URL(string: value), let host = url.host,
+            value == "https://"+host, host == host.lowercased(),
+            !host.hasSuffix(".localhost"),
+            host.range(of: #"^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$"#, options: .regularExpression) != nil
+        else { return nil }
+        return url
     }
 }

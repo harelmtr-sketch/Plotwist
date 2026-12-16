@@ -1,3 +1,4 @@
+import { publicOrigin } from './origin.mjs'
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
@@ -18,8 +19,8 @@ async function localSecret() {
 }
 const secret = local ? await localSecret() : process.env.INVITE_SECRET
 if (!local) {
-  check(origin?.startsWith('https://') && new URL(origin).origin === origin && secret?.length >= 32)
-  check(process.env.SUPABASE_URL?.startsWith('https://') && process.env.SUPABASE_PUBLISHABLE_KEY && process.env.DATABASE_URL)
+  check(publicOrigin(origin) && secret?.length >= 32)
+  check(publicOrigin(process.env.SUPABASE_URL) && process.env.SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_') && process.env.DATABASE_URL)
 }
 const db = await database(local, local ? new URL('pg',localDir).pathname : undefined)
 const page = await readFile(new URL('index.html',import.meta.url))
