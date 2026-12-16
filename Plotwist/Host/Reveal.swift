@@ -27,11 +27,9 @@ struct Reveal: View {
             Text(error).foregroundStyle(Color.mist)
             if store.journal.plan == nil { Button("Choose area") { store.preferences = true } }
         }
-        if store.phase != .idle {
-            door
-        } else if let candidate = store.journal.candidate {
+        if store.phase == .idle, let candidate = store.journal.candidate {
             review(candidate)
-        } else if let plan = store.journal.plan {
+        } else if store.phase == .idle, let plan = store.journal.plan {
             PlanView(plan: plan)
         } else {
             door
@@ -99,9 +97,11 @@ struct Reveal: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
-            if store.phase == .finding {
-                Button("Stop searching") { store.stopSearch() }.frame(maxWidth: .infinity)
-            }
+            Button("Stop searching") { store.stopSearch() }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .opacity(store.phase == .finding ? 1 : 0)
+                .disabled(store.phase != .finding)
+                .accessibilityHidden(store.phase != .finding)
             Button(actionTitle) {
                 if store.needsLocation { store.preferences = true } else { store.search(reducedMotion: reduced) }
             }.buttonStyle(GoldButton()).disabled(store.phase != .idle)

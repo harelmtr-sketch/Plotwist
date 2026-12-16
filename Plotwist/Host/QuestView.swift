@@ -47,9 +47,11 @@ struct QuestView: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var candidate: Quest?
     @State private var shown = Set<String>()
-    @State private var drawing = false
+    private enum DrawPhase { case waiting, lifting, turning, ready }
+    @State private var phase = DrawPhase.ready
+    private var drawing: Bool { phase == .waiting || phase == .lifting }
     @State private var abandoning = false
-    @State private var flipping = false
+    private var flipping: Bool { phase == .turning && !reduced }
 
     var body: some View {
         Page {
@@ -61,7 +63,7 @@ struct QuestView: View {
                     ShareLink(item: active.text).labelStyle(.iconOnly)
                 }
             }.padding(.top, embedded ? 16 : 0)
-            if !embedded && store.journal.plan == nil && store.journal.active == nil && candidate == nil {
+            if !embedded && store.journal.plan == nil && store.journal.active == nil && (candidate == nil || drawing) {
                 Text("Add a little twist to your hangout.").foregroundStyle(Color.mist)
             }
             if let plan = store.journal.plan, store.journal.standalone == nil {
@@ -93,19 +95,19 @@ struct QuestView: View {
                 Button {
                     draw()
                 } label: {
-                    KeyHat(drawing: drawing && !reduced).frame(maxWidth: embedded ? 160 : 264).frame(
+                    KeyHat(drawing: phase == .lifting && !reduced).frame(maxWidth: embedded ? 160 : 264).frame(
                         maxWidth: .infinity)
                 }.buttonStyle(.plain).accessibilityLabel("Draw from the hat")
                 Spacer()
                 Button("Draw a quest") { draw() }.buttonStyle(GoldButton()).disabled(drawing)
             }
-            if embedded && candidate == nil {
+            if embedded && (candidate == nil || drawing) {
                 Button(store.journal.active == nil ? "Skip" : "Close") {
                     candidate = nil
                     if embedded { dismiss() }
                 }.foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
             }
-            if !embedded && !store.journal.keys.isEmpty && candidate == nil && store.journal.active == nil {
+            if !embedded && !store.journal.keys.isEmpty && (candidate == nil || drawing) && store.journal.active == nil {
                 NavigationLink {
                     CollectionView(keys: store.journal.keys)
                 } label: {
@@ -113,7 +115,9 @@ struct QuestView: View {
                 }
             }
         }
-        .disabled(store.saving)
+        .disabled(store.saving || phase != .ready)
+        .task(id: candidate?.id) { await animateDraw() }
+        .onChange(of: reduced) { if reduced { phase = .ready } }
         .sensoryFeedback(.impact, trigger: drawing) { _, isDrawing in isDrawing && store.journal.filters.haptics }
         .onChange(of: store.journal.plan?.destination) {
             candidate = nil; shown = []
@@ -122,20 +126,29 @@ struct QuestView: View {
     }
 
     private func draw() {
-        guard !drawing else { return }
+        guard phase == .ready else { return }
         expand()
         let seen = shown.union(store.journal.keys.prefix(5).map(\.quest.text))
         let text = QuestDeck.draw(for: store.journal.plan?.destination.category, avoiding: seen)
         shown.insert(text)
         candidate = Quest(text: text)
-        withAnimation(reduced ? nil : .easeOut(duration: 0.4)) { drawing = true }
-        Task {
-            try? await Task.sleep(for: .milliseconds(reduced ? 80 : 450))
-            flipping = !reduced
-            drawing = false
-            try? await Task.sleep(for: .milliseconds(120))
-            withAnimation(.easeOut(duration: 0.25)) { flipping = false }
-        }
+        phase = reduced ? .ready : .waiting
+    }
+
+    private func animateDraw() async {
+        guard candidate != nil, phase == .waiting, !reduced else { phase = .ready; return }
+        do {
+            // Mount the hat at rest first, including when drawing again from a tag.
+            try await Task.sleep(for: .milliseconds(30))
+            guard phase == .waiting else { return }
+            withAnimation(.easeOut(duration: 0.4)) { phase = .lifting }
+            try await Task.sleep(for: .milliseconds(430))
+            guard phase == .lifting else { return }
+            phase = .turning
+            try await Task.sleep(for: .milliseconds(100))
+            guard phase == .turning else { return }
+            withAnimation(.easeOut(duration: 0.25)) { phase = .ready }
+        } catch { /* A new draw or dismissal cancels this sequence. */ }
     }
 
     private func tag(_ quest: Quest) -> some View {

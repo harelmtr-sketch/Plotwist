@@ -78,6 +78,7 @@ struct MysteryDoor: View {
     var category: Activity.Kind?
     @Environment(\.accessibilityReduceMotion) private var reduced
 
+    @State private var turning = false
     private var open: Bool { category != nil || (phase == .opening && !reduced) }
 
     var body: some View {
@@ -106,14 +107,16 @@ struct MysteryDoor: View {
                 Image("door-emblem").resizable()
                 Image("door-handle").resizable()
                     .rotationEffect(
-                        .degrees(phase == .finding && !reduced ? -14 : 0),
+                        .degrees(turning && !reduced ? -14 : 0),
                         anchor: UnitPoint(x: 198 / 240, y: 188 / 372))
+                    .animation(reduced ? nil : .easeOut(duration: 0.14), value: turning)
             }
             .rotation3DEffect(
                 .degrees(open ? 84 : 12), axis: (0, 1, 0),
                 anchor: UnitPoint(x: 16 / 240, y: 0.5), perspective: 0.16)
         }
         .aspectRatio(240 / 372, contentMode: .fit)
+        .onChange(of: phase, initial: true) { turning = phase == .finding }
         .animation(reduced ? nil : .easeInOut(duration: open ? 0.72 : 0.15), value: phase)
         .accessibilityHidden(true)
     }
