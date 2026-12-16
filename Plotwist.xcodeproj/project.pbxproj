@@ -5,8 +5,14 @@
 	objectVersion = 77;
 	objects = {
 		C10000000000000000000001 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/supabase/supabase-swift.git"; requirement = {kind = exactVersion; version = 2.55.8; }; };
+		E10000000000000000000001 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/RevenueCat/purchases-ios.git"; requirement = {kind = exactVersion; version = 5.40.0; }; };
+		D10000000000000000000001 = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/getsentry/sentry-cocoa.git"; requirement = {kind = exactVersion; version = 8.55.0; }; };
 		C10000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = C10000000000000000000001; productName = Supabase; };
+		E10000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = E10000000000000000000001; productName = RevenueCat; };
+		D10000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = D10000000000000000000001; productName = Sentry; };
 		C10000000000000000000003 = {isa = PBXBuildFile; productRef = C10000000000000000000002; };
+		E10000000000000000000003 = {isa = PBXBuildFile; productRef = E10000000000000000000002; };
+		D10000000000000000000003 = {isa = PBXBuildFile; productRef = D10000000000000000000002; };
 
 /* Begin PBXContainerItemProxy section */
 		B10000000000000000000003 = {
@@ -67,7 +73,7 @@
 			dependencies = ();
 			fileSystemSynchronizedGroups = (A10000000000000000000002 /* Plotwist */);
 			name = Plotwist;
-			packageProductDependencies = (C10000000000000000000002);
+			packageProductDependencies = (C10000000000000000000002, E10000000000000000000002, D10000000000000000000002);
 			productName = Plotwist;
 			productReference = A10000000000000000000001 /* Plotwist.app */;
 			productType = "com.apple.product-type.application";
@@ -89,7 +95,7 @@
 /* Begin PBXProject section */
 		A10000000000000000000007 /* Project object */ = {
 			isa = PBXProject;
-			packageReferences = (C10000000000000000000001);
+			packageReferences = (C10000000000000000000001, E10000000000000000000001, D10000000000000000000001);
 			attributes = {LastUpgradeCheck = 2630;};
 			buildConfigurationList = A10000000000000000000008 /* Project configurations */;
 			developmentRegion = en;
@@ -110,7 +116,7 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A10000000000000000000010 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (C10000000000000000000003); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000010 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (C10000000000000000000003, E10000000000000000000003, D10000000000000000000003); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXResourcesBuildPhase section */
@@ -149,7 +155,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist shares your location with your crew when you ready up and uses it to find nearby places.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist uses your location to find things to do nearby.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				MARKETING_VERSION = 0.2.0;
@@ -167,7 +173,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 4;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist shares your location with your crew when you ready up and uses it to find nearby places.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Plotwist uses your location to find things to do nearby.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				MARKETING_VERSION = 0.2.0;

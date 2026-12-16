@@ -1,0 +1,142 @@
+import MapKit
+
+extension Activity.Kind: Codable {}
+extension Transportation: Codable {}
+
+struct Destination: Codable, Equatable {
+    let category: Activity.Kind
+    let name: String
+    let address: String
+    let latitude: Double
+    let longitude: Double
+
+    var point: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
+
+    @MainActor var place: Place { Place(name: name, point: point, distance: 0) }
+}
+
+struct Candidate: Codable {
+    let destination: Destination
+    let distance: Double
+    let timeZone: String
+}
+
+struct Quest: Codable, Identifiable, Equatable {
+    var id = UUID()
+    let text: String
+    var completed = false
+}
+
+struct Souvenir: Codable, Identifiable {
+    var id: UUID { quest.id }
+    let quest: Quest
+    let venue: String?
+    let date: Date
+}
+
+struct Reply: Codable, Identifiable {
+    enum Answer: String, Codable, CaseIterable {
+        case coming = "in", declined = "not_feeling_it", unavailable
+
+        var label: String {
+            switch self {
+            case .coming: "Coming"
+            case .declined: "Not feeling it"
+            case .unavailable: "Unavailable"
+            }
+        }
+    }
+    let id: String
+    let name: String
+    let answer: Answer
+}
+
+struct Outing: Codable, Identifiable {
+    enum Status: String, Codable {
+        case draft, proposed, confirmed, completed, cancelled
+        var terminal: Bool { self == .completed || self == .cancelled }
+    }
+    enum Action {
+        case publish, confirm, complete(questDone: Bool), cancel
+        case reschedule(Date?), replace(Candidate), quest(Quest?)
+    }
+    var id = UUID()
+    var status = Status.draft
+    var version = 0
+    var revision = 0
+    var destination: Destination
+    var timeZone: String
+    var meetingAt: Date?
+    var completedAt: Date?
+    var quest: Quest?
+    var replies: [Reply] = []
+    var previousCount = 0
+
+    var zone: TimeZone { TimeZone(identifier: timeZone) ?? .current }
+
+    func applying(_ action: Action) -> Self? {
+        guard !status.terminal else { return nil }
+        var next = self
+        switch action {
+        case .publish:
+            guard status == .draft else { return nil }
+            next.status = .proposed
+            next.revision = 1
+        case .confirm:
+            guard status == .proposed else { return nil }
+            next.status = .confirmed
+        case .complete(let done):
+            guard status == .confirmed else { return nil }
+            next.status = .completed
+            if done { next.quest?.completed = true }
+        case .cancel:
+            next.status = .cancelled
+        case .quest(let quest):
+            next.quest = quest
+        case .reschedule(let time):
+            next.meetingAt = time
+        case .replace(let candidate):
+            next.destination = candidate.destination
+            next.timeZone = candidate.timeZone
+            next.quest = nil
+        }
+        if status != .draft && (destination != next.destination || meetingAt != next.meetingAt || timeZone != next.timeZone) {
+            next.revision += 1
+            next.status = .proposed
+            next.replies = []
+        }
+        return next
+    }
+}
+
+struct Area: Codable, Hashable {
+    let name: String
+    let latitude: Double
+    let longitude: Double
+    var point: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
+}
+
+struct Filters: Codable {
+    var area: Area?
+    var minutes = 30
+    var transport = Transportation.drive
+    var excluded: Set<Activity.Kind> = []
+    var preferFree = false
+    var haptics = true
+    var radius: Double { PlacePicker.radius(minutes: minutes, transportation: transport) }
+
+    @MainActor func pick(_ results: [[Place]], excluding ids: Set<String>) -> Candidate? {
+        let eligible = results.enumerated().map { index, places -> [Place] in
+            let kind = Activity.wheel[index].id
+            guard !excluded.contains(kind) else { return [] }
+            return PlacePicker.eligible(places, radius: radius, excluding: ids)
+        }
+        var rng = SystemRandomNumberGenerator()
+        let free = eligible.indices.filter { !eligible[$0].isEmpty && Activity.wheel[$0].id.budgetHint == .free }
+        guard let index = (preferFree ? free.randomElement() : nil) ?? PlacePicker.category(in: eligible, using: &rng),
+              let place = PlacePicker.candidate(from: eligible[index], using: &rng) else { return nil }
+        let destination = Destination(category: Activity.wheel[index].id, name: place.name, address: place.address,
+                                      latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)
+        return Candidate(destination: destination, distance: place.distance, timeZone: (place.timeZone ?? .current).identifier)
+    }
+}
